@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { githubReposSource } from "../../src/sources/githubRepos.js";
+import { fakeContext, fakeHttp } from "../helpers.js";
+
+const repo = (name: string, stars: number) => ({
+  full_name: name,
+  html_url: `https://github.com/${name}`,
+  description: `${name} description`,
+  stargazers_count: stars,
+  language: "TypeScript",
+});
+
+describe("githubReposSource", () => {
+  it("searches each topic for recent repos, merges, dedupes and sorts by stars", async () => {
+    const http = fakeHttp({
+      "https://api.github.com/search/repositories?q=topic%3Allm": { items: [repo("a/one", 500), repo("b/two", 50)] },
+      "https://api.github.com/search/repositories?q=topic%3Amcp": { items: [repo("a/one", 500), repo("c/three", 900)] },
+    });
+    const now = new Date("2026-11-08T06:00:00Z");
+    const items = await githubReposSource({ topics: ["llm", "mcp"], days: 7 }).collect(fakeContext(http, now));
+
+    expect(decodeURIComponent(http.calls[0] ?? "")).toContain("created:>2026-11-01");
+    expect(items.map((item) => item.url)).toEqual([
+      "https://github.com/c/three",
+      "https://github.com/a/one",
+      "https://github.com/b/two",
+    ]);
+    expect(items[0]).toMatchObject({ category: "repos", score: 900, title: "c/three" });
+    expect(items[0]?.snippet).toContain("900");
+  });
+});

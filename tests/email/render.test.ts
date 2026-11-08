@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import type { Digest } from "../../src/domain/types.js";
+import { renderNewsletter } from "../../src/email/render.js";
+
+const digest: Digest = {
+  date: new Date("2026-11-08T06:00:00Z"),
+  intro: "Día movido en IA.",
+  sections: [
+    {
+      key: "top",
+      stories: [{ title: "Nuevo modelo <rápido>", summary: "Más rápido.", whyItMatters: "Baja costes.", url: "https://a.com/x", source: "OpenAI" }],
+    },
+    { key: "news", stories: [] },
+    {
+      key: "repos",
+      stories: [{ title: "a/repo", summary: "Un repo.", whyItMatters: "Útil.", url: "https://github.com/a/repo", source: "GitHub" }],
+    },
+  ],
+};
+
+describe("renderNewsletter", () => {
+  it("renders subject, html and plain text in Spanish", async () => {
+    const email = await renderNewsletter(digest);
+
+    expect(email.subject).toBe("IA Diaria · 8 nov 2026 — Nuevo modelo <rápido>");
+    expect(email.html).toContain("Lo más importante");
+    expect(email.html).toContain("Repositorios de GitHub");
+    expect(email.html).toContain("https://github.com/a/repo");
+    expect(email.html).toContain("Nuevo modelo &lt;rápido&gt;");
+    expect(email.html).not.toContain("Noticias</");
+    expect(email.text).toContain("Nuevo modelo <rápido>");
+    expect(email.text).toContain("https://a.com/x");
+  });
+});
