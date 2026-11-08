@@ -58,13 +58,14 @@ describe("runNewsletter", () => {
     expect(sent).toHaveLength(0);
   });
 
-  it("does not send nor mark seen when Claude selects no story", async () => {
+  it("does not send but marks items as handled when Claude selects no story", async () => {
     const { sent, state, run } = setup([item("1")], draftWith());
     const result = await run();
 
     expect(result.status).toBe("empty-digest");
     expect(sent).toHaveLength(0);
-    expect(state.isSeen("1")).toBe(false);
+    // Claude judged them not worth sending; re-evaluating them tomorrow would only add noise
+    expect(state.isSeen("1")).toBe(true);
   });
 
   it("fails before calling Claude when there are no recipients", async () => {

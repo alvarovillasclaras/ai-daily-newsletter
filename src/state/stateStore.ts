@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { SnapshotStore } from "../sources/source.js";
 
-interface StateData {
+export interface StateData {
   version: 1;
   /** id -> ISO date when it was first included */
   seen: Record<string, string>;
@@ -57,6 +57,11 @@ export class StateStore implements SnapshotStore {
 
   setSnapshot(key: string, value: string): void {
     this.data.snapshots[key] = value;
+  }
+
+  /** Copies snapshots taken elsewhere (e.g. during the prepare phase) without touching seen ids. */
+  applySnapshots(snapshots: Record<string, string>): void {
+    Object.assign(this.data.snapshots, snapshots);
   }
 }
 

@@ -1,9 +1,10 @@
-name: Daily newsletter
+name: Newsletter (API mode)
 
+# Manual only. The daily issue runs as a Claude Code scheduled task on a Mac (no API key needed).
+# To run it from GitHub instead, add the secrets listed in the README and restore a schedule, e.g.:
+#   schedule:
+#     - cron: "0 6 * * *"
 on:
-  schedule:
-    # 06:00 UTC = 07:00 (winter) / 08:00 (summer) in Spain. GitHub may delay scheduled runs a few minutes.
-    - cron: "0 6 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -43,7 +44,7 @@ jobs:
           NEWSLETTER_FROM: ${{ secrets.NEWSLETTER_FROM }}
           NEWSLETTER_RECIPIENTS: ${{ secrets.NEWSLETTER_RECIPIENTS }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: pnpm start ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: pnpm start:api ${{ inputs.dry_run && '--dry-run' || '' }}
 
       - name: Upload dry-run preview
         if: ${{ inputs.dry_run }}
@@ -63,7 +64,7 @@ jobs:
           fi
           git config user.name "newsletter-bot"
           git config user.email "newsletter-bot@users.noreply.github.com"
-          git add data/state.json
+          git add -f data/state.json
           if git diff --cached --quiet; then
             echo "State unchanged"
             exit 0

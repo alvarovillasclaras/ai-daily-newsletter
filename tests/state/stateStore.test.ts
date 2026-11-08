@@ -32,6 +32,16 @@ describe("StateStore", () => {
     expect(store.getSnapshot("page")).toBe("abc");
   });
 
+  it("applies snapshots from another state without dropping its own seen ids", () => {
+    const store = StateStore.empty();
+    store.markSeen(["kept"], now);
+    store.setSnapshot("page:a", "old");
+    store.applySnapshots({ "page:a": "new", "page:b": "b" });
+    expect(store.isSeen("kept")).toBe(true);
+    expect(store.getSnapshot("page:a")).toBe("new");
+    expect(store.getSnapshot("page:b")).toBe("b");
+  });
+
   it("round-trips through JSON", () => {
     const store = StateStore.empty();
     store.markSeen(["x"], now);

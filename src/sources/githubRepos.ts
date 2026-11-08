@@ -43,8 +43,18 @@ export function githubReposSource({ topics, days = 7, perTopic = 30, token }: Gi
         for (const repo of items) byUrl.set(repo.html_url, repo);
       }
 
+      // Clone spam: many accounts push the same repo with the same description and bought stars.
+      // Keep only the most starred repo per description.
+      const seenDescriptions = new Set<string>();
       return [...byUrl.values()]
         .sort((a, b) => b.stargazers_count - a.stargazers_count)
+        .filter((repo) => {
+          const key = repo.description?.toLowerCase().replace(/\s+/g, " ").trim();
+          if (!key) return true;
+          if (seenDescriptions.has(key)) return false;
+          seenDescriptions.add(key);
+          return true;
+        })
         .map(
           (repo): RawItem => ({
             id: repo.html_url,

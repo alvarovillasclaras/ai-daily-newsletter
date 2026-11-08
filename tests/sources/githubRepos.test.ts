@@ -29,6 +29,20 @@ describe("githubReposSource", () => {
     expect(items[0]?.snippet).toContain("900");
   });
 
+  it("collapses clone spam: repos sharing the same description keep only the most starred one", async () => {
+    const clone = (name: string, stars: number) => ({
+      ...repo(name, stars),
+      description: "AI Manus is a general-purpose AI Agent system that supports running various tools.",
+    });
+    const http = fakeHttp({
+      "https://api.github.com/search/repositories": {
+        items: [clone("x/ai-manus", 55), clone("y/manus-ai", 56), clone("z/ai_manus", 54), repo("a/real", 40)],
+      },
+    });
+    const items = await githubReposSource({ topics: ["llm"] }).collect(fakeContext(http));
+    expect(items.map((item) => item.title)).toEqual(["y/manus-ai", "a/real"]);
+  });
+
   it("fetches a pool large enough that already-sent repos do not hide new ones", async () => {
     const http = fakeHttp({ "https://api.github.com/search/repositories": { items: [] } });
     await githubReposSource({ topics: ["llm"] }).collect(fakeContext(http));

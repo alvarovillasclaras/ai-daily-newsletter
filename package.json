@@ -5,8 +5,10 @@
   "description": "Daily AI newsletter in Spanish: collects sources, summarizes with Claude, sends by email.",
   "type": "module",
   "scripts": {
-    "start": "tsx src/main.ts",
-    "dry-run": "tsx src/main.ts --dry-run",
+    "newsletter:prepare": "tsx src/cli/prepare.ts",
+    "newsletter:send": "tsx src/cli/send.ts",
+    "newsletter:preview": "tsx src/cli/send.ts --dry-run",
+    "start:api": "tsx src/cli/api.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"

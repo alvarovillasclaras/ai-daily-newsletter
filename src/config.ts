@@ -7,7 +7,21 @@ import { rssSource } from "./sources/rss.js";
 import type { Source } from "./sources/source.js";
 
 export const STATE_PATH = "data/state.json";
-export const DRY_RUN_DIR = "out";
+export const DRY_RUN_DIR = "out/dry";
+
+/**
+ * Hand-off files between "newsletter:prepare", Claude Code and "newsletter:send".
+ * Dry runs use their own folder so a test run can never overwrite the real day's files.
+ */
+export function handoffPaths(dryRun: boolean) {
+  const dir = dryRun ? "out/dry" : "out";
+  return {
+    dir,
+    pending: `${dir}/pending.json`,
+    prompt: `${dir}/prompt.md`,
+    draft: `${dir}/draft.json`,
+  };
+}
 
 /** Add or remove sources here. Each one is independent: if one breaks, the rest still run. */
 export function buildSources(env: NodeJS.ProcessEnv): Source[] {
