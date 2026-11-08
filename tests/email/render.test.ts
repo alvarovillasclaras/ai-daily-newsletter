@@ -32,6 +32,33 @@ describe("renderNewsletter", () => {
     expect(email.text).toContain("https://a.com/x");
   });
 
+  it("declares a mobile viewport so phones do not render it at desktop width", async () => {
+    const email = await renderNewsletter(digest);
+    expect(email.html).toMatch(/<meta[^>]+name="viewport"[^>]+width=device-width/);
+  });
+
+  it("gives every story an explicit link to its source", async () => {
+    const email = await renderNewsletter(digest);
+    expect(email.html).toMatch(/href="https:\/\/github\.com\/a\/repo"[^>]*>Leer en GitHub →/);
+    expect(email.html).toMatch(/href="https:\/\/a\.com\/x"[^>]*>Leer en OpenAI →/);
+    expect(email.html).not.toContain("Fuente:");
+  });
+
+  it("opens with a summary of the issue: story count and reading time", async () => {
+    const email = await renderNewsletter(digest);
+    expect(email.html).toContain("2 noticias · 1 min de lectura");
+    expect(email.text).toContain("2 noticias · 1 min de lectura");
+
+    const single: Digest = { ...digest, sections: [digest.sections[0]!] };
+    expect((await renderNewsletter(single)).html).toContain("1 noticia · 1 min de lectura");
+  });
+
+  it("highlights the top stories differently from the rest", async () => {
+    const email = await renderNewsletter(digest);
+    const featured = email.html.match(/data-featured="true"/g) ?? [];
+    expect(featured).toHaveLength(1);
+  });
+
   it("keeps the subject on a single line", async () => {
     const multiline: Digest = {
       ...digest,

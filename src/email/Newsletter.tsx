@@ -10,39 +10,58 @@ export const SECTION_TITLES: Record<SectionKey, string> = {
   research: "Papers",
 };
 
+const WORDS_PER_MINUTE = 200;
+
 export function formatDate(date: Date): string {
   return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Madrid" })
     .format(date)
     .replace(".", "");
 }
 
+/** "16 noticias · 5 min de lectura": lets the reader decide in a glance whether to read now. */
+export function issueSummary(digest: Digest): string {
+  const stories = digest.sections.flatMap((section) => section.stories);
+  const text = [digest.intro, ...stories.flatMap((story) => [story.title, story.summary, story.whyItMatters])].join(" ");
+  const words = text.split(/\s+/).filter(Boolean).length;
+  const minutes = Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
+  return `${stories.length} ${stories.length === 1 ? "noticia" : "noticias"} · ${minutes} min de lectura`;
+}
+
 const colors = { text: "#1f2328", muted: "#59636e", accent: "#c2410c", border: "#e5e7eb", background: "#f6f7f9" };
 
 const styles = {
   body: { backgroundColor: colors.background, fontFamily: "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif", margin: 0, padding: "24px 0" },
-  container: { backgroundColor: "#ffffff", maxWidth: "640px", margin: "0 auto", padding: "32px 28px", borderRadius: "8px" },
+  container: { backgroundColor: "#ffffff", maxWidth: "640px", margin: "0 auto", padding: "32px 24px", borderRadius: "8px" },
   brand: { fontSize: "26px", fontWeight: 700, color: colors.text, margin: 0 },
   date: { fontSize: "14px", color: colors.muted, margin: "4px 0 0" },
   intro: { fontSize: "16px", lineHeight: "24px", color: colors.text, margin: "20px 0 0" },
-  sectionTitle: { fontSize: "13px", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: colors.accent, margin: "28px 0 4px" },
+  sectionTitle: { fontSize: "13px", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: colors.accent, margin: "40px 0 4px" },
   storyTitle: { fontSize: "17px", lineHeight: "24px", fontWeight: 600, color: colors.text, textDecoration: "none" },
+  featuredTitle: { fontSize: "19px", lineHeight: "26px" },
   summary: { fontSize: "15px", lineHeight: "23px", color: colors.text, margin: "6px 0 0" },
   why: { fontSize: "14px", lineHeight: "21px", color: colors.muted, margin: "6px 0 0" },
-  source: { fontSize: "12px", color: colors.muted, margin: "6px 0 0" },
+  readMore: { fontSize: "14px", fontWeight: 600, color: colors.accent, textDecoration: "none", display: "inline-block", padding: "8px 0 0" },
   footer: { fontSize: "12px", color: colors.muted, margin: "8px 0 0" },
 };
 
-function StoryBlock({ story }: { story: Story }) {
+function StoryBlock({ story, featured, last }: { story: Story; featured: boolean; last: boolean }) {
+  const separator = last ? {} : { borderBottom: `1px solid ${colors.border}` };
+  // Featured stories get an accent bar so the top of the issue stands out when skimming.
+  const frame = featured
+    ? { borderLeft: `3px solid ${colors.accent}`, padding: "4px 0 4px 14px", margin: "14px 0" }
+    : { padding: "14px 0", ...separator };
   return (
-    <Section style={{ padding: "14px 0", borderBottom: `1px solid ${colors.border}` }}>
-      <Link href={story.url} style={styles.storyTitle}>
+    <Section style={frame} data-featured={featured ? "true" : undefined}>
+      <Link href={story.url} style={{ ...styles.storyTitle, ...(featured ? styles.featuredTitle : {}) }}>
         {story.title}
       </Link>
       <Text style={styles.summary}>{story.summary}</Text>
       <Text style={styles.why}>
         <strong>Por qué importa:</strong> {story.whyItMatters}
       </Text>
-      <Text style={styles.source}>Fuente: {story.source}</Text>
+      <Link href={story.url} style={styles.readMore}>
+        {`Leer en ${story.source} →`}
+      </Link>
     </Section>
   );
 }
@@ -51,26 +70,36 @@ export function Newsletter({ digest }: { digest: Digest }) {
   const visible = digest.sections.filter((section) => section.stories.length > 0);
   return (
     <Html lang="es">
-      <Head />
+      <Head>
+        {/* Without it, mail clients that honor the viewport render the email at desktop width and shrink it. */}
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+      </Head>
       <Preview>{digest.intro}</Preview>
       <Body style={styles.body}>
         <Container style={styles.container}>
           <Heading as="h1" style={styles.brand}>
             IA Diaria
           </Heading>
-          <Text style={styles.date}>{formatDate(digest.date)}</Text>
+          <Text style={styles.date}>
+            {`${formatDate(digest.date)} · ${issueSummary(digest)}`}
+          </Text>
           <Text style={styles.intro}>{digest.intro}</Text>
           {visible.map((section) => (
             <Section key={section.key}>
               <Heading as="h2" style={styles.sectionTitle}>
                 {SECTION_TITLES[section.key]}
               </Heading>
-              {section.stories.map((story) => (
-                <StoryBlock key={story.url} story={story} />
+              {section.stories.map((story, index) => (
+                <StoryBlock
+                  key={story.url}
+                  story={story}
+                  featured={section.key === "top"}
+                  last={index === section.stories.length - 1}
+                />
               ))}
             </Section>
           ))}
-          <Hr style={{ borderColor: colors.border, margin: "28px 0 12px" }} />
+          <Hr style={{ borderColor: colors.border, margin: "32px 0 12px" }} />
           <Text style={styles.footer}>
             Resúmenes generados automáticamente con Claude a partir de las fuentes enlazadas. Comprueba los datos importantes en
             la fuente original.

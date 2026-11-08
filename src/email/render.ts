@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { render } from "react-email";
 import type { Digest } from "../domain/types.js";
-import { formatDate, Newsletter, SECTION_TITLES } from "./Newsletter.js";
+import { formatDate, issueSummary, Newsletter, SECTION_TITLES } from "./Newsletter.js";
 
 export interface RenderedEmail {
   subject: string;
@@ -19,7 +19,7 @@ export async function renderNewsletter(digest: Digest): Promise<RenderedEmail> {
 
 /** Plain-text alternative: improves deliverability and works in any mail client. */
 function toPlainText(digest: Digest): string {
-  const blocks = [`IA Diaria · ${formatDate(digest.date)}`, digest.intro];
+  const blocks = [`IA Diaria · ${formatDate(digest.date)}`, issueSummary(digest), digest.intro];
   for (const section of digest.sections) {
     if (section.stories.length === 0) continue;
     blocks.push(`== ${SECTION_TITLES[section.key]} ==`);
