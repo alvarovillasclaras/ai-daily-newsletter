@@ -28,4 +28,10 @@ describe("githubReposSource", () => {
     expect(items[0]).toMatchObject({ category: "repos", score: 900, title: "c/three" });
     expect(items[0]?.snippet).toContain("900");
   });
+
+  it("fetches a pool large enough that already-sent repos do not hide new ones", async () => {
+    const http = fakeHttp({ "https://api.github.com/search/repositories": { items: [] } });
+    await githubReposSource({ topics: ["llm"] }).collect(fakeContext(http));
+    expect(http.calls[0]).toContain("per_page=30");
+  });
 });

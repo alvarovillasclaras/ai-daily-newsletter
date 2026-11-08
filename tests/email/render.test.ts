@@ -31,4 +31,13 @@ describe("renderNewsletter", () => {
     expect(email.text).toContain("Nuevo modelo <rápido>");
     expect(email.text).toContain("https://a.com/x");
   });
+
+  it("keeps the subject on a single line", async () => {
+    const multiline: Digest = {
+      ...digest,
+      sections: [{ key: "top", stories: [{ ...digest.sections[0]!.stories[0]!, title: "Línea uno\nLínea  dos" }] }],
+    };
+    const email = await renderNewsletter(multiline);
+    expect(email.subject).toBe("IA Diaria · 8 nov 2026 — Línea uno Línea dos");
+  });
 });

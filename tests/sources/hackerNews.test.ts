@@ -3,7 +3,7 @@ import { hackerNewsSource } from "../../src/sources/hackerNews.js";
 import { fakeContext, fakeHttp } from "../helpers.js";
 
 describe("hackerNewsSource", () => {
-  it("queries the last day of popular stories and maps hits", async () => {
+  it("queries the last two days of popular stories and maps hits", async () => {
     const http = fakeHttp({
       "https://hn.algolia.com/api/v1/search": {
         hits: [
@@ -15,7 +15,8 @@ describe("hackerNewsSource", () => {
     const now = new Date("2026-11-08T06:00:00Z");
     const items = await hackerNewsSource({ minPoints: 100 }).collect(fakeContext(http, now));
 
-    const since = Math.floor(now.getTime() / 1000) - 24 * 3600;
+    // 48h so stories that cross the points threshold on their second day are not lost
+    const since = Math.floor(now.getTime() / 1000) - 48 * 3600;
     expect(http.calls[0]).toContain(`created_at_i>${since}`);
     expect(http.calls[0]).toContain("points>100");
     expect(items).toHaveLength(2);

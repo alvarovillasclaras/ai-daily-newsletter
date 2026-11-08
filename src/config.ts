@@ -26,6 +26,6 @@ export function buildSources(env: NodeJS.ProcessEnv): Source[] {
     // Community, open source and research
     hackerNewsSource({ minPoints: 100 }),
     githubReposSource({ topics: ["llm", "ai-agents", "mcp", "generative-ai"], token: env.GITHUB_TOKEN || undefined }),
-    hfPapersSource({ limit: 8 }),
+    hfPapersSource(),
   ];
 }

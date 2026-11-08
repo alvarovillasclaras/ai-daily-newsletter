@@ -20,11 +20,21 @@ export async function collectAll(sources: Source[], ctx: SourceContext): Promise
       return;
     }
     for (const item of result.value) {
-      if (seen.has(item.id)) continue;
+      // Links end up in the email as-is: only plain web links are allowed.
+      if (seen.has(item.id) || !isWebUrl(item.url)) continue;
       seen.add(item.id);
       items.push(item);
     }
   });
 
   return { items, failures };
+}
+
+function isWebUrl(url: string): boolean {
+  try {
+    const { protocol } = new URL(url);
+    return protocol === "https:" || protocol === "http:";
+  } catch {
+    return false;
+  }
 }

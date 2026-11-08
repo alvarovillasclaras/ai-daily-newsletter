@@ -6,8 +6,11 @@ interface DailyPaper {
   paper: { id: string; title: string; summary: string; upvotes: number };
 }
 
-/** Hugging Face Daily Papers: community-curated research, ranked by upvotes. */
-export function hfPapersSource({ limit = 8 } = {}): Source {
+/**
+ * Hugging Face Daily Papers: community-curated research, ranked by upvotes.
+ * The pool is larger than what one issue shows because papers already sent keep ranking high.
+ */
+export function hfPapersSource({ limit = 20 } = {}): Source {
   return {
     name: "Hugging Face Papers",
     async collect({ http }) {

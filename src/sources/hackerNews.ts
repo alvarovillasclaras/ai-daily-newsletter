@@ -11,10 +11,12 @@ interface AlgoliaHit {
 }
 
 /**
- * Top Hacker News stories of the last day (via the Algolia API).
+ * Top Hacker News stories of the last two days (via the Algolia API).
+ * 48h rather than 24h: a story can cross `minPoints` on its second day, and the
+ * state store already prevents sending it twice.
  * Not AI-specific on purpose: Claude filters out what is not about AI.
  */
-export function hackerNewsSource({ minPoints = 100, hours = 24, limit = 60 } = {}): Source {
+export function hackerNewsSource({ minPoints = 100, hours = 48, limit = 80 } = {}): Source {
   return {
     name: "Hacker News",
     async collect({ http, now }) {

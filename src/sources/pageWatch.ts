@@ -12,6 +12,22 @@ interface PageWatchOptions {
 
 const hash = (line: string) => createHash("sha1").update(line).digest("hex").slice(0, 12);
 
+/** A page that suddenly has less than this share of its previous lines is considered broken. */
+const MIN_CONTENT_RATIO = 0.5;
+const MAX_REMEMBERED_LINES = 5000;
+
+interface PageSnapshot {
+  /** Number of lines on the last healthy fetch, used to detect degraded pages. */
+  count: number;
+  /** Fingerprints of every line seen recently, newest first. */
+  hashes: string[];
+}
+
+function parseSnapshot(raw: string): PageSnapshot {
+  const value = JSON.parse(raw) as PageSnapshot | string[];
+  return Array.isArray(value) ? { count: value.length, hashes: value } : value;
+}
+
 /** Extracts the meaningful text lines of a page, ignoring scripts, styles and navigation. */
 export function extractLines(html: string): string[] {
   const $ = cheerio.load(html);
@@ -29,6 +45,10 @@ export function extractLines(html: string): string[] {
  * Watches a release-notes page that has no feed. It stores a fingerprint of every
  * line and, on the next run, reports only the lines that did not exist before.
  * The first run just records a baseline so we do not dump the whole history.
+ *
+ * Defensive rules, because a bad baseline would later dump the whole page as "new":
+ * - an empty or sharply shrunk page is rejected and the baseline is kept;
+ * - fingerprints are accumulated, so lines that vanish for a day are not reported again.
  */
 export function pageWatchSource({ name, url, category = "apps", maxSnippetChars = 3000 }: PageWatchOptions): Source {
   const key = `page:${url}`;
@@ -36,12 +56,21 @@ export function pageWatchSource({ name, url, category = "apps", maxSnippetChars 
     name,
     async collect({ http, now, snapshots }) {
       const lines = extractLines(await http.text(url));
-      const previous = snapshots.getSnapshot(key);
-      snapshots.setSnapshot(key, JSON.stringify(lines.map(hash)));
-      if (previous === undefined) return [];
+      if (lines.length === 0) throw new Error(`${url} returned no content`);
 
-      const known = new Set<string>(JSON.parse(previous) as string[]);
-      const added = lines.filter((line) => !known.has(hash(line)));
+      const raw = snapshots.getSnapshot(key);
+      const previous = raw === undefined ? undefined : parseSnapshot(raw);
+      if (previous && lines.length < previous.count * MIN_CONTENT_RATIO) {
+        throw new Error(`${url} looks degraded (${lines.length} lines, expected about ${previous.count})`);
+      }
+
+      const currentHashes = lines.map(hash);
+      const known = new Set(previous?.hashes ?? []);
+      const hashes = [...new Set([...currentHashes, ...known])].slice(0, MAX_REMEMBERED_LINES);
+      snapshots.setSnapshot(key, JSON.stringify({ count: lines.length, hashes } satisfies PageSnapshot));
+      if (!previous) return [];
+
+      const added = lines.filter((_, index) => !known.has(currentHashes[index]!));
       if (added.length === 0) return [];
 
       return [

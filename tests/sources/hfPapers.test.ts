@@ -20,4 +20,11 @@ describe("hfPapersSource", () => {
     ]);
     expect(items[0]).toMatchObject({ category: "research", title: "Paper 2", score: 40, snippet: "Summary of 2" });
   });
+
+  it("returns a pool large enough that already-sent papers do not hide new ones", async () => {
+    const papers = Array.from({ length: 25 }, (_, i) => entry(String(i), i));
+    const http = fakeHttp({ "https://huggingface.co/api/daily_papers": papers });
+    const items = await hfPapersSource().collect(fakeContext(http));
+    expect(items).toHaveLength(20);
+  });
 });

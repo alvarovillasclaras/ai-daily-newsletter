@@ -67,6 +67,39 @@ describe("runNewsletter", () => {
     expect(state.isSeen("1")).toBe(false);
   });
 
+  it("fails before calling Claude when there are no recipients", async () => {
+    const generate = vi.fn(async () => draftWith("i1"));
+    await expect(
+      runNewsletter({
+        sources: [source([item("1")])],
+        http: fakeHttp({}),
+        state: StateStore.empty(),
+        generate,
+        sender: { send: async () => {} },
+        recipients: [],
+        now,
+        log: () => {},
+      }),
+    ).rejects.toThrow(/recipients/i);
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it("fails loudly when every source fails", async () => {
+    const broken: Source = { name: "b", collect: async () => { throw new Error("down"); } };
+    await expect(
+      runNewsletter({
+        sources: [broken, broken],
+        http: fakeHttp({}),
+        state: StateStore.empty(),
+        generate: async () => draftWith(),
+        sender: { send: async () => {} },
+        recipients: ["a@x.com"],
+        now,
+        log: () => {},
+      }),
+    ).rejects.toThrow(/all 2 sources failed/i);
+  });
+
   it("does not mark items as seen when sending fails", async () => {
     const state = StateStore.empty();
     const failing: Sender = { send: async () => { throw new Error("smtp down"); } };

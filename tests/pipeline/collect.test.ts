@@ -4,7 +4,7 @@ import { collectAll } from "../../src/pipeline/collect.js";
 import type { Source } from "../../src/sources/source.js";
 import { fakeContext, fakeHttp } from "../helpers.js";
 
-const item = (id: string): RawItem => ({ id, source: "s", category: "news", title: id, url: id });
+const item = (id: string): RawItem => ({ id, source: "s", category: "news", title: id, url: `https://x.com/${id}` });
 
 const ok = (name: string, items: RawItem[]): Source => ({ name, collect: async () => items });
 const broken = (name: string): Source => ({
@@ -23,5 +23,11 @@ describe("collectAll", () => {
 
     expect(result.items.map((i) => i.id)).toEqual(["1", "2", "3"]);
     expect(result.failures).toEqual([{ source: "b", error: "boom" }]);
+  });
+
+  it("drops items whose url is not http(s)", async () => {
+    const unsafe: RawItem = { ...item("x"), url: "javascript:alert(1)" };
+    const result = await collectAll([ok("a", [item("ok"), unsafe])], fakeContext(fakeHttp({})));
+    expect(result.items.map((i) => i.id)).toEqual(["ok"]);
   });
 });

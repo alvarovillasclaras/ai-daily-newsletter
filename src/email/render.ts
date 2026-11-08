@@ -11,7 +11,8 @@ export interface RenderedEmail {
 
 export async function renderNewsletter(digest: Digest): Promise<RenderedEmail> {
   const headline = digest.sections.find((section) => section.stories.length > 0)?.stories[0]?.title;
-  const subject = `IA Diaria · ${formatDate(digest.date)}${headline ? ` — ${headline}` : ""}`;
+  // Collapse whitespace: a newline in a header would break the email.
+  const subject = `IA Diaria · ${formatDate(digest.date)}${headline ? ` — ${headline}` : ""}`.replace(/\s+/g, " ").trim();
   const html = await render(createElement(Newsletter, { digest }));
   return { subject, html, text: toPlainText(digest) };
 }

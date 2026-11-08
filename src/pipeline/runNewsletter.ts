@@ -29,8 +29,15 @@ export interface RunResult {
 export async function runNewsletter(deps: RunDeps): Promise<RunResult> {
   const { sources, http, state, generate, sender, recipients, now, log, seenRetentionDays = 30 } = deps;
 
+  // Fail before spending anything on Claude.
+  if (recipients.length === 0) throw new Error("No recipients configured");
+
   const { items, failures } = await collectAll(sources, { now, http, snapshots: state });
   for (const failure of failures) log(`Source "${failure.source}" failed: ${failure.error}`);
+  // A run where nothing works must not look like a quiet day.
+  if (sources.length > 0 && failures.length === sources.length) {
+    throw new Error(`All ${sources.length} sources failed`);
+  }
 
   const fresh = items.filter((item) => !state.isSeen(item.id));
   log(`Collected ${items.length} items, ${fresh.length} new`);

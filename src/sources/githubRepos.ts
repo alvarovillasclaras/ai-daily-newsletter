@@ -13,6 +13,10 @@ interface GithubOptions {
   topics: string[];
   /** Only repos created in the last `days` days. */
   days?: number;
+  /**
+   * Results per topic. Must be well above what one issue shows: repos already sent
+   * stay at the top of the ranking all week, and new ones are below them.
+   */
   perTopic?: number;
   token?: string;
 }
@@ -21,7 +25,7 @@ interface GithubOptions {
  * GitHub "Trending" has no official API, so we approximate it with the Search API:
  * recently created repos in AI topics, sorted by stars.
  */
-export function githubReposSource({ topics, days = 7, perTopic = 10, token }: GithubOptions): Source {
+export function githubReposSource({ topics, days = 7, perTopic = 30, token }: GithubOptions): Source {
   return {
     name: "GitHub",
     async collect({ http, now }) {
