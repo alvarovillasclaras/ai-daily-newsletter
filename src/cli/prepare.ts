@@ -7,10 +7,11 @@
 import { rm } from "node:fs/promises";
 import { buildAgentInstructions } from "../ai/agentHandoff.js";
 import { buildSources, handoffPaths, STATE_PATH } from "../config.js";
+import { resolveSenderConfig } from "../delivery/senderFromEnv.js";
 import { prepareRun } from "../pipeline/prepare.js";
 import { createHttp } from "../sources/http.js";
 import { loadState, saveState } from "../state/stateStore.js";
-import { isDryRun, loadDotEnv, log, readRecipients, requireEnv, runCli, writeText } from "./env.js";
+import { isDryRun, loadDotEnv, log, readRecipients, runCli, writeText } from "./env.js";
 
 runCli(async () => {
   loadDotEnv();
@@ -18,8 +19,7 @@ runCli(async () => {
   const paths = handoffPaths(dryRun);
   if (!dryRun) {
     // Check email settings now, before Claude spends any effort on the draft.
-    requireEnv("RESEND_API_KEY");
-    requireEnv("NEWSLETTER_FROM");
+    resolveSenderConfig(process.env);
     readRecipients();
   }
 

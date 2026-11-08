@@ -8,18 +8,16 @@
 import { createClaudeGenerator } from "../ai/claudeGenerator.js";
 import { buildSources, DRY_RUN_DIR, STATE_PATH } from "../config.js";
 import { createFileSender } from "../delivery/fileSender.js";
-import { createResendSender } from "../delivery/resendSender.js";
+import { createSenderFromEnv } from "../delivery/senderFromEnv.js";
 import { runNewsletter } from "../pipeline/runNewsletter.js";
 import { createHttp } from "../sources/http.js";
 import { loadState, saveState } from "../state/stateStore.js";
-import { isDryRun, loadDotEnv, log, readRecipients, requireEnv, runCli } from "./env.js";
+import { isDryRun, loadDotEnv, log, readRecipients, runCli } from "./env.js";
 
 runCli(async () => {
   loadDotEnv();
   const dryRun = isDryRun();
-  const sender = dryRun
-    ? createFileSender(DRY_RUN_DIR, log)
-    : createResendSender({ apiKey: requireEnv("RESEND_API_KEY"), from: requireEnv("NEWSLETTER_FROM") });
+  const sender = dryRun ? createFileSender(DRY_RUN_DIR, log) : createSenderFromEnv(process.env);
   const recipients = dryRun ? ["dry-run@localhost"] : readRecipients();
 
   const state = await loadState(STATE_PATH);

@@ -54,13 +54,15 @@ Create a `.env` file in the project root:
 
 | Variable | Description |
 |---|---|
-| `RESEND_API_KEY` | Resend API key (free plan is enough) |
-| `NEWSLETTER_FROM` | Sender, e.g. `IA Diaria <newsletter@your-domain.com>` |
 | `NEWSLETTER_RECIPIENTS` | Comma-separated recipients |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Send through Gmail SMTP (takes precedence over Resend). Needs 2-Step Verification and an [app password](https://myaccount.google.com/apppasswords). About 500 messages a day |
+| `RESEND_API_KEY`, `NEWSLETTER_FROM` | Send through Resend instead. `NEWSLETTER_FROM` is optional with Gmail |
 | `GITHUB_TOKEN` | Optional, raises the GitHub Search API rate limit |
 | `ANTHROPIC_API_KEY` | Only for API mode |
 
-> Resend: to send to other people you need a domain verified in Resend. The test sender `onboarding@resend.dev` only delivers to your own account email.
+> Resend without a verified domain: the test sender `onboarding@resend.dev` only delivers to your own account email. Messages to anyone else are accepted by the API but silently dropped.
+
+The provider is picked in `src/delivery/senderFromEnv.ts`; every provider implements the same `Sender` port and sends one message per recipient.
 
 ### Commands
 
