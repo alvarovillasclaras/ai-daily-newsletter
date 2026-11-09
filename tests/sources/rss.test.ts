@@ -33,6 +33,19 @@ describe("rssSource", () => {
     expect(items[0]?.snippet).toBe("A brand new model with great results.");
   });
 
+  it("keeps the newest entries when the feed exceeds maxItems, whatever the feed order", async () => {
+    const oldestFirst = `<?xml version="1.0"?>
+<rss version="2.0"><channel><title>Blog</title>
+  <item><title>Monday</title><link>https://example.com/mon</link><pubDate>Mon, 02 Nov 2026 10:00:00 GMT</pubDate></item>
+  <item><title>Wednesday</title><link>https://example.com/wed</link><pubDate>Wed, 04 Nov 2026 10:00:00 GMT</pubDate></item>
+  <item><title>Saturday</title><link>https://example.com/sat</link><pubDate>Sat, 07 Nov 2026 10:00:00 GMT</pubDate></item>
+</channel></rss>`;
+    const source = rssSource({ name: "Example", url: "https://example.com/rss", category: "news", maxItems: 2 });
+    const items = await source.collect(fakeContext(fakeHttp({ "https://example.com/rss": oldestFirst })));
+
+    expect(items.map((item) => item.id)).toEqual(["https://example.com/sat", "https://example.com/wed"]);
+  });
+
   it("keeps entries up to a week old by default, so weekend gaps lose nothing", async () => {
     const weekFeed = `<?xml version="1.0"?>
 <rss version="2.0"><channel><title>Blog</title>

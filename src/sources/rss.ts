@@ -32,6 +32,8 @@ export function rssSource({ name, url, category, maxAgeHours = NEWS_MAX_AGE_HOUR
           snippet: truncate(entry.contentSnippet ?? entry.summary, 500),
         });
       }
+      // Feeds are not always newest-first; cap by date so new entries are never cut by older, already-sent ones.
+      items.sort((a, b) => (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0));
       return items.slice(0, maxItems);
     },
   };
