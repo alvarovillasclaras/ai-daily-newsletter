@@ -12,12 +12,14 @@ const ARTICLE_PATTERN = /^https:\/\/www\.anthropic\.com\/news\/[^/?#]+$/;
 export function anthropicNewsSource({ maxAgeHours = NEWS_MAX_AGE_HOURS }: { maxAgeHours?: number } = {}): Source {
   return {
     name: "Anthropic",
-    async collect({ http, now }) {
+    async collect({ http, now, isSeen }) {
       const $ = cheerio.load(await http.text(SITEMAP_URL), { xml: true });
       const recent = $("url")
         .map((_, el) => ({ loc: $(el).find("loc").text().trim(), lastmod: $(el).find("lastmod").text().trim() }))
         .get()
-        .filter(({ loc, lastmod }) => ARTICLE_PATTERN.test(loc) && isWithin(new Date(lastmod), now, maxAgeHours));
+        .filter(({ loc, lastmod }) => ARTICLE_PATTERN.test(loc) && isWithin(new Date(lastmod), now, maxAgeHours))
+        // The item id is the URL, so already-sent articles are skipped before fetching their pages.
+        .filter(({ loc }) => !isSeen(loc));
 
       return Promise.all(recent.map(({ loc, lastmod }) => toItem(http, loc, new Date(lastmod))));
     },

@@ -64,7 +64,7 @@ interface PrepareDeps {
 
 /** Phase 1: collect, drop what was already sent and build the prompt. No AI involved. */
 export async function prepareRun({ sources, http, state, now, log }: PrepareDeps): Promise<PrepareResult> {
-  const { items, failures } = await collectAll(sources, { now, http, snapshots: state });
+  const { items, failures } = await collectAll(sources, { now, http, snapshots: state, isSeen: (id) => state.isSeen(id) });
   for (const failure of failures) log(`Source "${failure.source}" failed: ${failure.error}`);
   // A run where nothing works must not look like a quiet day.
   if (sources.length > 0 && failures.length === sources.length) {

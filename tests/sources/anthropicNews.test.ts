@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { anthropicNewsSource } from "../../src/sources/anthropicNews.js";
+import { StateStore } from "../../src/state/stateStore.js";
 import { fakeContext, fakeHttp } from "../helpers.js";
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
@@ -38,6 +39,20 @@ describe("anthropicNewsSource", () => {
     const http = fakeHttp({ "https://www.anthropic.com/sitemap.xml": sitemap });
     const items = await anthropicNewsSource().collect(fakeContext(http));
     expect(items[0]?.title).toBe("claude new feature");
+  });
+
+  it("skips articles that were already sent without downloading their pages", async () => {
+    const http = fakeHttp({
+      "https://www.anthropic.com/sitemap.xml": sitemap,
+      "https://www.anthropic.com/news/claude-new-feature": article,
+    });
+    const state = StateStore.empty();
+    state.markSeen(["https://www.anthropic.com/news/claude-new-feature"], new Date("2026-11-07T21:00:00Z"));
+
+    const items = await anthropicNewsSource().collect(fakeContext(http, undefined, state));
+
+    expect(items).toEqual([]);
+    expect(http.calls).toEqual(["https://www.anthropic.com/sitemap.xml"]);
   });
 
   it("keeps articles modified up to a week ago by default", async () => {

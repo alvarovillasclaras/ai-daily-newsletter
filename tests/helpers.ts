@@ -23,5 +23,5 @@ export function fakeHttp(routes: Record<string, unknown>): Http & { calls: strin
 }
 
 export function fakeContext(http: Http, now = new Date("2026-11-08T06:00:00Z"), state = StateStore.empty()): SourceContext {
-  return { now, http, snapshots: state };
+  return { now, http, snapshots: state, isSeen: (id) => state.isSeen(id) };
 }

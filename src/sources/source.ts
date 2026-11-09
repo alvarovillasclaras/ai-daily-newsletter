@@ -16,6 +16,11 @@ export interface SourceContext {
   now: Date;
   http: Http;
   snapshots: SnapshotStore;
+  /**
+   * Whether an item id was already sent. Prepare drops seen items anyway; sources use this
+   * only to skip expensive per-item work (e.g. fetching a page) for items that will be dropped.
+   */
+  isSeen(id: string): boolean;
 }
 
 /** A source of candidate items. Each source must be independent: one failing must not break others. */
