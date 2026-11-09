@@ -25,6 +25,14 @@ describe("buildPrompt", () => {
     expect(prompt.user).not.toContain("x".repeat(700));
     expect(prompt.system).toMatch(/Spanish/);
   });
+
+  it("tells the editor not to mention popularity metrics in the copy", () => {
+    const { system } = buildPrompt(items, now);
+    expect(system).toMatch(/Do not mention popularity metrics/);
+    expect(system).toMatch(/stars/);
+    expect(system).toMatch(/points/);
+    expect(system).toMatch(/comments/);
+  });
 });
 
 describe("buildDigest", () => {

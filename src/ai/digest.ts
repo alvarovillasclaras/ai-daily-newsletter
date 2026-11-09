@@ -54,6 +54,7 @@ Writing:
 - Write directly in Spanish from the source; do not translate word by word.
 - Keep established technical terms in English: LLM, prompt, fine-tuning, agent, embedding, benchmark, open source, token, RAG, MCP, framework. Keep product and model names unchanged.
 - title: a short informative headline. summary: 2-3 sentences with the concrete facts (what, who, numbers). whyItMatters: one sentence on the practical impact.
+- Do not mention popularity metrics (GitHub stars, Hacker News points or comments, upvotes) in any text. They only help you choose; readers do not need them.
 - Never invent facts that are not in the item. If an item is too vague to summarize, skip it.
 - Reference items only by their exact id (i1, i2, ...).`;
 
