@@ -39,4 +39,16 @@ describe("anthropicNewsSource", () => {
     const items = await anthropicNewsSource().collect(fakeContext(http));
     expect(items[0]?.title).toBe("claude new feature");
   });
+
+  it("keeps articles modified up to a week ago by default", async () => {
+    const weekSitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>https://www.anthropic.com/news/thursday-post</loc><lastmod>2026-11-05T17:00:00.000Z</lastmod></url>
+<url><loc>https://www.anthropic.com/news/stale-post</loc><lastmod>2026-10-23T10:00:00.000Z</lastmod></url>
+</urlset>`;
+    const http = fakeHttp({ "https://www.anthropic.com/sitemap.xml": weekSitemap });
+    const items = await anthropicNewsSource().collect(fakeContext(http));
+
+    expect(items.map((item) => item.id)).toEqual(["https://www.anthropic.com/news/thursday-post"]);
+  });
 });

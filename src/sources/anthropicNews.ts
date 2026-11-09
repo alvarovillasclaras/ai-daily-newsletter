@@ -1,6 +1,6 @@
 import * as cheerio from "cheerio";
 import type { RawItem } from "../domain/types.js";
-import { isWithin, truncate, type Http, type Source } from "./source.js";
+import { isWithin, NEWS_MAX_AGE_HOURS, truncate, type Http, type Source } from "./source.js";
 
 const SITEMAP_URL = "https://www.anthropic.com/sitemap.xml";
 const ARTICLE_PATTERN = /^https:\/\/www\.anthropic\.com\/news\/[^/?#]+$/;
@@ -9,7 +9,7 @@ const ARTICLE_PATTERN = /^https:\/\/www\.anthropic\.com\/news\/[^/?#]+$/;
  * Anthropic has no official RSS feed, so we read the sitemap and keep news
  * articles whose `lastmod` is recent. Titles come from each page's Open Graph tags.
  */
-export function anthropicNewsSource({ maxAgeHours = 48 }: { maxAgeHours?: number } = {}): Source {
+export function anthropicNewsSource({ maxAgeHours = NEWS_MAX_AGE_HOURS }: { maxAgeHours?: number } = {}): Source {
   return {
     name: "Anthropic",
     async collect({ http, now }) {

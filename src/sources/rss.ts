@@ -1,6 +1,6 @@
 import Parser from "rss-parser";
 import type { Category, RawItem } from "../domain/types.js";
-import { isWithin, truncate, type Source } from "./source.js";
+import { isWithin, NEWS_MAX_AGE_HOURS, truncate, type Source } from "./source.js";
 
 interface RssOptions {
   name: string;
@@ -11,7 +11,7 @@ interface RssOptions {
 }
 
 /** Generic RSS/Atom source. Only keeps entries published within `maxAgeHours`. */
-export function rssSource({ name, url, category, maxAgeHours = 48, maxItems = 15 }: RssOptions): Source {
+export function rssSource({ name, url, category, maxAgeHours = NEWS_MAX_AGE_HOURS, maxItems = 15 }: RssOptions): Source {
   const parser = new Parser();
   return {
     name,
