@@ -33,6 +33,17 @@ export function buildSources(env: NodeJS.ProcessEnv): Source[] {
     rssSource({ name: "Hugging Face Blog", url: "https://huggingface.co/blog/feed.xml", category: "news" }),
     anthropicNewsSource(),
 
+    // Tech media (AI sections only)
+    rssSource({ name: "TechCrunch", url: "https://techcrunch.com/category/artificial-intelligence/feed/", category: "news" }),
+    rssSource({ name: "The Verge", url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", category: "news" }),
+    rssSource({ name: "Ars Technica", url: "https://arstechnica.com/ai/feed/", category: "news" }),
+    rssSource({ name: "MIT Technology Review", url: "https://www.technologyreview.com/topic/artificial-intelligence/feed", category: "news" }),
+    rssSource({ name: "Wired", url: "https://www.wired.com/feed/tag/ai/latest/rss", category: "news" }),
+
+    // Expert blogs
+    rssSource({ name: "Simon Willison", url: "https://simonwillison.net/atom/everything/", category: "community" }),
+    rssSource({ name: "Latent Space", url: "https://www.latent.space/feed", category: "community" }),
+
     // App release notes (no feeds: page diff)
     pageWatchSource({ name: "Claude", url: "https://support.claude.com/en/articles/12138966-release-notes" }),
     pageWatchSource({ name: "Gemini", url: "https://gemini.google/release-notes/" }),
