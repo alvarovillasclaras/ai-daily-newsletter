@@ -32,6 +32,19 @@ describe("buildPrompt", () => {
     expect(system).toMatch(/stars/);
     expect(system).toMatch(/points/);
     expect(system).toMatch(/comments/);
+    expect(system).not.toMatch(/what, who, numbers/);
+  });
+
+  it("shows popularity as a labeled selection signal, not inside the item text", () => {
+    const scored: RawItem[] = [{ id: "u9", source: "GitHub", category: "repos", title: "a/repo", url: "https://github.com/a/repo", score: 900 }];
+    expect(buildPrompt(scored, now).user).toContain("[i1] (repos · GitHub · popularity 900) a/repo");
+    expect(buildPrompt(items, now).user).not.toContain("popularity");
+  });
+
+  it("describes tech media and prefers the primary source over coverage of it", () => {
+    const { system } = buildPrompt(items, now);
+    expect(system).toMatch(/tech media/);
+    expect(system).toMatch(/primary source/);
   });
 });
 

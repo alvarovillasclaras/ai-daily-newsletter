@@ -22,6 +22,8 @@ describe("hackerNewsSource", () => {
     expect(items).toHaveLength(2);
     expect(items[0]).toMatchObject({ id: "https://github.com/x/runner", category: "community", score: 320 });
     expect(items[1]?.url).toBe("https://news.ycombinator.com/item?id=2");
-    expect(items[1]?.snippet).toContain("150");
+    // Popularity travels as a number, never as prose the editor could quote.
+    expect(items[1]?.score).toBe(150);
+    expect(items[1]?.snippet ?? "").not.toMatch(/points|comments|150/);
   });
 });

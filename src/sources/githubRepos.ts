@@ -64,7 +64,7 @@ export function githubReposSource({ topics, days = 7, perTopic = 30, token }: Gi
             url: repo.html_url,
             score: repo.stargazers_count,
             snippet: truncate(
-              `${repo.stargazers_count} stars${repo.language ? `, ${repo.language}` : ""}. ${repo.description ?? ""}`,
+              `${repo.language ? `${repo.language}. ` : ""}${repo.description ?? ""}`,
               400,
             ),
           }),

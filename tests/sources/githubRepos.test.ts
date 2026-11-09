@@ -26,7 +26,8 @@ describe("githubReposSource", () => {
       "https://github.com/b/two",
     ]);
     expect(items[0]).toMatchObject({ category: "repos", score: 900, title: "c/three" });
-    expect(items[0]?.snippet).toContain("900");
+    // Popularity travels as a number, never as prose the editor could quote.
+    expect(items[0]?.snippet ?? "").not.toMatch(/stars|900/);
   });
 
   it("collapses clone spam: repos sharing the same description keep only the most starred one", async () => {

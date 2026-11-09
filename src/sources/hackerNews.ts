@@ -6,7 +6,6 @@ interface AlgoliaHit {
   title: string;
   url: string | null;
   points: number;
-  num_comments: number;
   created_at_i: number;
 }
 
@@ -28,8 +27,7 @@ export function hackerNewsSource({ minPoints = 100, hours = 48, limit = 80 } = {
       const { hits } = await http.json<{ hits: AlgoliaHit[] }>(url);
 
       return hits.map((hit): RawItem => {
-        const discussion = `https://news.ycombinator.com/item?id=${hit.objectID}`;
-        const link = hit.url || discussion;
+        const link = hit.url || `https://news.ycombinator.com/item?id=${hit.objectID}`;
         return {
           id: link,
           source: "Hacker News",
@@ -37,8 +35,8 @@ export function hackerNewsSource({ minPoints = 100, hours = 48, limit = 80 } = {
           title: hit.title,
           url: link,
           publishedAt: new Date(hit.created_at_i * 1000),
+          // Popularity goes in `score` only: as snippet prose the editor tended to quote it.
           score: hit.points,
-          snippet: `${hit.points} points, ${hit.num_comments} comments. Discussion: ${discussion}`,
         };
       });
     },
