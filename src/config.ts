@@ -40,6 +40,11 @@ export function buildSources(env: NodeJS.ProcessEnv): Source[] {
     rssSource({ name: "MIT Technology Review", url: "https://www.technologyreview.com/topic/artificial-intelligence/feed", category: "news" }),
     rssSource({ name: "Wired", url: "https://www.wired.com/feed/tag/ai/latest/rss", category: "news" }),
 
+    // Spanish tech media (AI sections only)
+    rssSource({ name: "Xataka", url: "https://www.xataka.com/tag/inteligencia-artificial/rss2.xml", category: "news" }),
+    rssSource({ name: "Genbeta", url: "https://www.genbeta.com/tag/inteligencia-artificial/rss2.xml", category: "news" }),
+    rssSource({ name: "WWWhat's new", url: "https://wwwhatsnew.com/category/inteligencia-artificial/feed/", category: "news" }),
+
     // Expert blogs
     rssSource({ name: "Simon Willison", url: "https://simonwillison.net/atom/everything/", category: "community" }),
     rssSource({ name: "Latent Space", url: "https://www.latent.space/feed", category: "community" }),
