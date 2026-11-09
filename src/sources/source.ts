@@ -29,6 +29,7 @@ export const HOUR_MS = 60 * 60 * 1000;
 /**
  * Default age window for official news. Seen ids in state already prevent repeats,
  * so the window only needs to outlast gaps between runs (weekends, missed days).
+ * Must stay below SEEN_RETENTION_DAYS (pipeline/publish.ts); a test enforces it.
  */
 export const NEWS_MAX_AGE_HOURS = 7 * 24;
 

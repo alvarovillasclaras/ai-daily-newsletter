@@ -20,6 +20,12 @@ interface PublishDeps {
   rejectUnknownIds?: boolean;
 }
 
+/**
+ * How long sent item ids are remembered. Must exceed every source's collection window
+ * (see NEWS_MAX_AGE_HOURS), or an item still being collected would be forgotten and resent.
+ */
+export const SEEN_RETENTION_DAYS = 30;
+
 const SECTIONS = ["top", "news", "apps", "repos", "research"] as const;
 
 function findUnknownIds(run: PreparedRun, draft: DigestDraft): { total: number; unknown: string[] } {
@@ -35,7 +41,7 @@ export interface PublishResult {
 
 /** Phase 2: turn Claude's draft into an email, send it, and remember what was handled. */
 export async function publishRun(deps: PublishDeps): Promise<PublishResult> {
-  const { run, draft, state, sender, recipients, log, seenRetentionDays = 30, rejectUnknownIds = false } = deps;
+  const { run, draft, state, sender, recipients, log, seenRetentionDays = SEEN_RETENTION_DAYS, rejectUnknownIds = false } = deps;
   if (recipients.length === 0) throw new Error("No recipients configured");
 
   // A draft with stories that all point to non-existent items is a broken draft, not a quiet day:
