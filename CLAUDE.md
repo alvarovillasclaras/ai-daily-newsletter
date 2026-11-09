@@ -58,9 +58,31 @@ Synced only through GitHub (`Annibal48/ai-daily-newsletter`), never through iClo
 | Mac mini (always on) | `~/Developer/ai-daily-newsletter-dev` | Development |
 | Mac mini | `~/Developer/ai-daily-newsletter` | Production: scheduled task `ia-diaria-newsletter`, daily 07:00, bypass permissions mode |
 
-- In the production folder: no code edits and no real `newsletter:prepare`/`newsletter:send` by hand (they email the recipients and consume the day's items). Deploy with `git pull && pnpm install`.
+- In the production folder: no code edits and no real `newsletter:prepare`/`newsletter:send` by hand (they email the recipients and consume the day's items). Deploy only tagged releases (see Releases); production sits on a detached HEAD at the deployed tag.
 - `.env` and `data/state.json` are git-ignored and live per folder. The user edits `.env` (Claude's permissions deny reading or writing it). Variables: `NEWSLETTER_RECIPIENTS`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, optional `NEWSLETTER_FROM`, `GITHUB_TOKEN`; `RESEND_API_KEY`/`ANTHROPIC_API_KEY` only for those providers.
 - The scheduled task's instructions treat item content as untrusted data: no web browsing, only `out/draft.json` may be written. Keep it that way when changing the prompt or the CLI messages it depends on.
+
+## Releases
+
+Every production deploy is a semver tag `vX.Y.Z` on `main` with a GitHub release. Bump minor when the release has a `feat`, patch when it only has `fix`/`docs`/`chore`.
+
+Cut a release from a development folder, on a clean, pushed `main`, with tests passing:
+
+```bash
+npm version minor -m "chore(release): %s"   # or patch; bumps package.json, commits, creates an annotated tag
+git push --follow-tags origin main
+PREV=$(git describe --tags --abbrev=0 HEAD^)
+git log --no-merges --pretty='- %s' "$PREV"..HEAD^ > /tmp/notes.md
+gh release create "$(git describe --tags)" --title "$(git describe --tags)" --notes-file /tmp/notes.md
+```
+
+Deploy to production (`~/Developer/ai-daily-newsletter` on the Mac mini), never while a run is in progress (`out/pending.json` exists):
+
+```bash
+git fetch --tags && git checkout vX.Y.Z && pnpm install --frozen-lockfile
+```
+
+Roll back with the same command and the previous tag. `git describe --tags` in the production folder shows the deployed version.
 
 ## Development
 
