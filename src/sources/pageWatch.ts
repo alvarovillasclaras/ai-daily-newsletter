@@ -14,13 +14,25 @@ const hash = (line: string) => createHash("sha1").update(line).digest("hex").sli
 
 /** A page that suddenly has less than this share of its previous lines is considered broken. */
 const MIN_CONTENT_RATIO = 0.5;
+/** A shrunk page that keeps the same size for this many runs in a row is a redesign, not a glitch. */
+const DEGRADED_RUNS_TO_ACCEPT = 3;
+/** How far (as a share) a degraded run may drift from the streak's size and still count as the same page. */
+const DEGRADED_SIZE_TOLERANCE = 0.2;
 const MAX_REMEMBERED_LINES = 5000;
 
 interface PageSnapshot {
-  /** Number of lines on the last healthy fetch, used to detect degraded pages. */
+  /** Number of lines on the last accepted fetch, used to detect degraded pages. */
   count: number;
   /** Fingerprints of every line seen recently, newest first. */
   hashes: string[];
+  /** Consecutive rejected runs at a similar size: line count of the first one and how many so far. */
+  degraded?: { count: number; runs: number };
+}
+
+/** Next state of the degraded streak: it continues only while the page keeps a similar size. */
+function nextStreak(streak: PageSnapshot["degraded"], count: number): NonNullable<PageSnapshot["degraded"]> {
+  const sameSize = streak !== undefined && Math.abs(count - streak.count) <= streak.count * DEGRADED_SIZE_TOLERANCE;
+  return sameSize ? { count: streak.count, runs: streak.runs + 1 } : { count, runs: 1 };
 }
 
 function parseSnapshot(raw: string): PageSnapshot {
@@ -47,8 +59,13 @@ export function extractLines(html: string): string[] {
  * The first run just records a baseline so we do not dump the whole history.
  *
  * Defensive rules, because a bad baseline would later dump the whole page as "new":
- * - an empty or sharply shrunk page is rejected and the baseline is kept;
- * - fingerprints are accumulated, so lines that vanish for a day are not reported again.
+ * - an empty page is rejected and the baseline is kept;
+ * - a sharply shrunk page is rejected and the baseline is kept, but the streak of such runs
+ *   is recorded; once the page keeps a similar size (within 20%) for DEGRADED_RUNS_TO_ACCEPT
+ *   runs in a row it is treated as a redesign and its size becomes the new baseline;
+ * - a healthy fetch clears that streak;
+ * - fingerprints are accumulated, so lines that vanish for a day (or a redesign that keeps
+ *   old entries) are not reported again.
  */
 export function pageWatchSource({ name, url, category = "apps", maxSnippetChars = 3000 }: PageWatchOptions): Source {
   const key = `page:${url}`;
@@ -61,7 +78,16 @@ export function pageWatchSource({ name, url, category = "apps", maxSnippetChars 
       const raw = snapshots.getSnapshot(key);
       const previous = raw === undefined ? undefined : parseSnapshot(raw);
       if (previous && lines.length < previous.count * MIN_CONTENT_RATIO) {
-        throw new Error(`${url} looks degraded (${lines.length} lines, expected about ${previous.count})`);
+        const streak = nextStreak(previous.degraded, lines.length);
+        if (streak.runs < DEGRADED_RUNS_TO_ACCEPT) {
+          // Keep the baseline and its fingerprints untouched; only remember the streak.
+          const kept: PageSnapshot = { count: previous.count, hashes: previous.hashes, degraded: streak };
+          snapshots.setSnapshot(key, JSON.stringify(kept));
+          throw new Error(
+            `${url} looks degraded (${lines.length} lines, expected about ${previous.count}) ` +
+              `[${streak.runs}/${DEGRADED_RUNS_TO_ACCEPT}]`,
+          );
+        }
       }
 
       const currentHashes = lines.map(hash);
