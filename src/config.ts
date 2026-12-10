@@ -51,7 +51,8 @@ export function buildSources(env: NodeJS.ProcessEnv): Source[] {
 
     // App release notes (no feeds: page diff)
     pageWatchSource({ name: "Claude", url: "https://support.claude.com/en/articles/12138966-release-notes" }),
-    pageWatchSource({ name: "Gemini", url: "https://gemini.google/release-notes/" }),
+    // English edition: the localized one is served by IP and lags behind it.
+    pageWatchSource({ name: "Gemini", url: "https://gemini.google/release-notes/?hl=en" }),
 
     // Community, open source and research
     hackerNewsSource({ minPoints: 100 }),
