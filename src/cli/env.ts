@@ -1,24 +1,17 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { RECIPIENTS_PATH } from "../config.js";
+import { resolveRecipients } from "../delivery/recipients.js";
 
 export function loadDotEnv(): void {
   if (existsSync(".env")) process.loadEnvFile(".env");
 }
 
-export function requireEnv(name: string): string {
-  const value = process.env[name]?.trim();
-  if (!value) throw new Error(`Missing environment variable ${name} (see README, "Setup")`);
-  return value;
-}
-
+/** Recipients from `recipients.txt` when it exists, otherwise from `NEWSLETTER_RECIPIENTS`. */
 export function readRecipients(): string[] {
-  const recipients = requireEnv("NEWSLETTER_RECIPIENTS")
-    .split(",")
-    .map((address) => address.trim())
-    .filter(Boolean);
-  if (recipients.length === 0) throw new Error("NEWSLETTER_RECIPIENTS has no addresses");
-  return recipients;
+  const fileText = existsSync(RECIPIENTS_PATH) ? readFileSync(RECIPIENTS_PATH, "utf8") : undefined;
+  return resolveRecipients({ fileText, env: process.env }).recipients;
 }
 
 export const isDryRun = (): boolean => process.argv.includes("--dry-run");

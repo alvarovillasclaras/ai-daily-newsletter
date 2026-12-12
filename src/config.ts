@@ -7,6 +7,8 @@ import { rssSource } from "./sources/rss.js";
 import type { Source } from "./sources/source.js";
 
 export const STATE_PATH = "data/state.json";
+/** One recipient per line. Git-ignored: it holds personal addresses, but no secrets. */
+export const RECIPIENTS_PATH = "recipients.txt";
 export const DRY_RUN_DIR = "out/dry";
 
 /**

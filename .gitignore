@@ -3,5 +3,7 @@ out/
 # Local run state (already-sent items, page baselines)
 data/
 .env
+# Personal email addresses: configuration, not code
+recipients.txt
 .DS_Store
 .atl/

@@ -50,11 +50,19 @@ pnpm install
 pnpm test
 ```
 
-Create a `.env` file in the project root:
+Create a `recipients.txt` file in the project root with one address per line (blank lines and `#` comments are ignored). It is git-ignored: it holds personal addresses, but no secrets. Without it, the comma-separated `NEWSLETTER_RECIPIENTS` variable is used instead.
+
+```text
+# IA Diaria
+ana@example.com
+luis@example.com
+```
+
+Create a `.env` file in the project root for credentials:
 
 | Variable | Description |
 |---|---|
-| `NEWSLETTER_RECIPIENTS` | Comma-separated recipients |
+| `NEWSLETTER_RECIPIENTS` | Optional fallback when there is no `recipients.txt`: comma-separated recipients |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Send through Gmail SMTP (takes precedence over Resend). Needs 2-Step Verification and an [app password](https://myaccount.google.com/apppasswords). About 500 messages a day |
 | `RESEND_API_KEY`, `NEWSLETTER_FROM` | Send through Resend instead. `NEWSLETTER_FROM` is optional with Gmail |
 | `GITHUB_TOKEN` | Optional, raises the GitHub Search API rate limit |
