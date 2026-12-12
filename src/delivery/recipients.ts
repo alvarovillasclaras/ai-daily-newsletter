@@ -37,6 +37,16 @@ export function parseRecipientsFile(text: string): string[] {
   return recipients;
 }
 
+/**
+ * Log line for every real run: makes it visible when production silently falls back to the env list
+ * (e.g. recipients.txt created in the wrong folder or saved as .rtf). Counts only, no addresses.
+ */
+export function describeRecipients({ recipients, source }: ResolvedRecipients): string {
+  return source === "file"
+    ? `Recipients: ${recipients.length} from recipients.txt`
+    : `Recipients: ${recipients.length} from NEWSLETTER_RECIPIENTS (no recipients.txt found)`;
+}
+
 export function resolveRecipients({ fileText, env }: { fileText: string | undefined; env: Env }): ResolvedRecipients {
   if (fileText !== undefined) return { recipients: parseRecipientsFile(fileText), source: "file" };
 

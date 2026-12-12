@@ -50,7 +50,9 @@ pnpm install
 pnpm test
 ```
 
-Create a `recipients.txt` file in the project root with one address per line (blank lines and `#` comments are ignored). It is git-ignored: it holds personal addresses, but no secrets. Without it, the comma-separated `NEWSLETTER_RECIPIENTS` variable is used instead.
+Create a plain-text `recipients.txt` file in the project root with one address per line (blank lines and lines starting with `#` are ignored; no comments after an address). It is git-ignored: it holds personal addresses, but no secrets. Without it, the comma-separated `NEWSLETTER_RECIPIENTS` variable is used instead; an existing file with no addresses stops the run rather than falling back. Every real run logs which source it used, for example `Recipients: 3 from recipients.txt`.
+
+Run the commands through `pnpm` from the project root: `.env`, `recipients.txt` and `data/state.json` are read relative to the working directory.
 
 ```text
 # IA Diaria

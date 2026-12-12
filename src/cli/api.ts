@@ -18,7 +18,7 @@ runCli(async () => {
   loadDotEnv();
   const dryRun = isDryRun();
   const sender = dryRun ? createFileSender(DRY_RUN_DIR, log) : createSenderFromEnv(process.env);
-  const recipients = dryRun ? ["dry-run@localhost"] : readRecipients();
+  const recipients = dryRun ? ["dry-run@localhost"] : readRecipients(log);
 
   const state = await loadState(STATE_PATH);
   const result = await runNewsletter({

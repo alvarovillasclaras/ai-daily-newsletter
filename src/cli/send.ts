@@ -25,7 +25,7 @@ runCli(async () => {
   const draft = parseDraft(await readJsonFile(paths.draft, `Write the draft described in ${paths.prompt} first.`));
 
   const sender = dryRun ? createFileSender(paths.dir, log) : createSenderFromEnv(process.env);
-  const recipients = dryRun ? ["dry-run@localhost"] : readRecipients();
+  const recipients = dryRun ? ["dry-run@localhost"] : readRecipients(log);
 
   // Start from the state on disk (it may have changed since prepare) and add the page snapshots taken then.
   const state = dryRun ? StateStore.fromJSON(run.state) : await loadState(STATE_PATH);

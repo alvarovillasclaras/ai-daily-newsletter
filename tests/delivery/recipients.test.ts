@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { parseRecipientsFile, resolveRecipients } from "../../src/delivery/recipients.js";
+import { describeRecipients, parseRecipientsFile, resolveRecipients } from "../../src/delivery/recipients.js";
+
+describe("describeRecipients", () => {
+  it("says how many recipients there are and where they came from, without listing addresses", () => {
+    expect(describeRecipients({ recipients: ["a@x.com", "b@x.com", "c@x.com"], source: "file" })).toBe(
+      "Recipients: 3 from recipients.txt",
+    );
+    expect(describeRecipients({ recipients: ["a@x.com"], source: "env" })).toBe(
+      "Recipients: 1 from NEWSLETTER_RECIPIENTS (no recipients.txt found)",
+    );
+  });
+});
 
 describe("parseRecipientsFile", () => {
   it("reads one address per line, ignoring blank lines, comments and surrounding spaces", () => {

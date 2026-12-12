@@ -20,7 +20,7 @@ runCli(async () => {
   if (!dryRun) {
     // Check email settings now, before Claude spends any effort on the draft.
     resolveSenderConfig(process.env);
-    readRecipients();
+    readRecipients(log);
   }
 
   // Never reuse files from a previous, possibly failed, run.
