@@ -27,6 +27,11 @@ export function issueSummary(digest: Digest): string {
   return `${stories.length} ${stories.length === 1 ? "noticia" : "noticias"} · ${minutes} min de lectura`;
 }
 
+/** Footer signature with the release that produced the issue. */
+export function footerLine(version: string): string {
+  return `IA Diaria v${version}`;
+}
+
 const colors = { text: "#1f2328", muted: "#59636e", accent: "#c2410c", border: "#e5e7eb", background: "#f6f7f9" };
 
 const styles = {
@@ -66,7 +71,7 @@ function StoryBlock({ story, featured, last }: { story: Story; featured: boolean
   );
 }
 
-export function Newsletter({ digest }: { digest: Digest }) {
+export function Newsletter({ digest, version }: { digest: Digest; version: string }) {
   const visible = digest.sections.filter((section) => section.stories.length > 0);
   return (
     <Html lang="es">
@@ -104,6 +109,7 @@ export function Newsletter({ digest }: { digest: Digest }) {
             Resúmenes generados automáticamente con Claude a partir de las fuentes enlazadas. Comprueba los datos importantes en
             la fuente original.
           </Text>
+          <Text style={styles.footer}>{footerLine(version)}</Text>
         </Container>
       </Body>
     </Html>

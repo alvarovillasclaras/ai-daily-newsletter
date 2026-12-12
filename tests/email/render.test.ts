@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Digest } from "../../src/domain/types.js";
 import { renderNewsletter } from "../../src/email/render.js";
@@ -57,6 +58,18 @@ describe("renderNewsletter", () => {
     const email = await renderNewsletter(digest);
     const featured = email.html.match(/data-featured="true"/g) ?? [];
     expect(featured).toHaveLength(1);
+  });
+
+  it("shows the version that generated the issue in the footer, in html and plain text", async () => {
+    const email = await renderNewsletter(digest, { version: "9.8.7" });
+    expect(email.html).toContain("IA Diaria v9.8.7");
+    expect(email.text).toContain("IA Diaria v9.8.7");
+  });
+
+  it("uses the package.json version by default, which is the deployed release tag", async () => {
+    const { version } = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
+    const email = await renderNewsletter(digest);
+    expect(email.html).toContain(`IA Diaria v${version}`);
   });
 
   it("keeps the subject on a single line", async () => {
