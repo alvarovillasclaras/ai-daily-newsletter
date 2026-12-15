@@ -34,39 +34,45 @@ export function footerLine(version: string): string {
 
 const colors = { text: "#1f2328", muted: "#59636e", accent: "#c2410c", border: "#e5e7eb", background: "#f6f7f9" };
 
+// Every spacing and line height sits on a 4px grid. The accent appears only on the top stories,
+// so it marks the one place to look first; everything else stays in neutral text roles.
+// Weights stay at 400 and 600: system fonts in many mail clients have no 500 and fall back to 400.
 const styles = {
   body: { backgroundColor: colors.background, fontFamily: "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif", margin: 0, padding: "24px 0" },
   container: { backgroundColor: "#ffffff", maxWidth: "640px", margin: "0 auto", padding: "32px 24px", borderRadius: "8px" },
-  brand: { fontSize: "26px", fontWeight: 700, color: colors.text, margin: 0 },
-  date: { fontSize: "14px", color: colors.muted, margin: "4px 0 0" },
-  intro: { fontSize: "16px", lineHeight: "24px", color: colors.text, margin: "20px 0 0" },
-  sectionTitle: { fontSize: "13px", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: colors.accent, margin: "40px 0 4px" },
+  brand: { fontSize: "24px", lineHeight: "32px", fontWeight: 600, color: colors.text, margin: 0 },
+  date: { fontSize: "14px", lineHeight: "20px", color: colors.muted, margin: "4px 0 0" },
+  intro: { fontSize: "16px", lineHeight: "24px", color: colors.text, margin: "24px 0 0" },
+  sectionTitle: { fontSize: "15px", lineHeight: "20px", fontWeight: 600, color: colors.text, margin: "40px 0 0" },
+  // The source sits above the headline like an agency byline on a wire story.
+  source: { fontSize: "13px", lineHeight: "16px", color: colors.muted, margin: "0 0 4px" },
+  featuredSource: { color: colors.accent },
   storyTitle: { fontSize: "17px", lineHeight: "24px", fontWeight: 600, color: colors.text, textDecoration: "none" },
-  featuredTitle: { fontSize: "19px", lineHeight: "26px" },
-  summary: { fontSize: "15px", lineHeight: "23px", color: colors.text, margin: "6px 0 0" },
-  why: { fontSize: "14px", lineHeight: "21px", color: colors.muted, margin: "6px 0 0" },
-  readMore: { fontSize: "14px", fontWeight: 600, color: colors.accent, textDecoration: "none", display: "inline-block", padding: "8px 0 0" },
-  footer: { fontSize: "12px", color: colors.muted, margin: "8px 0 0" },
+  featuredTitle: { fontSize: "20px", lineHeight: "28px" },
+  summary: { fontSize: "15px", lineHeight: "24px", color: colors.text, margin: "4px 0 0" },
+  why: { fontSize: "14px", lineHeight: "20px", color: colors.muted, margin: "8px 0 0" },
+  whyLabel: { color: colors.text },
+  footer: { fontSize: "12px", lineHeight: "16px", color: colors.muted, margin: "4px 0 0" },
 };
 
 function StoryBlock({ story, featured, last }: { story: Story; featured: boolean; last: boolean }) {
   const separator = last ? {} : { borderBottom: `1px solid ${colors.border}` };
   // Featured stories get an accent bar so the top of the issue stands out when skimming.
   const frame = featured
-    ? { borderLeft: `3px solid ${colors.accent}`, padding: "4px 0 4px 14px", margin: "14px 0" }
-    : { padding: "14px 0", ...separator };
+    ? { borderLeft: `3px solid ${colors.accent}`, padding: "4px 0 4px 16px", margin: "16px 0" }
+    : { padding: "16px 0", ...separator };
   return (
     <Section style={frame} data-featured={featured ? "true" : undefined}>
+      <Text style={{ ...styles.source, ...(featured ? styles.featuredSource : {}) }} data-source="true">
+        {story.source}
+      </Text>
       <Link href={story.url} style={{ ...styles.storyTitle, ...(featured ? styles.featuredTitle : {}) }}>
         {story.title}
       </Link>
       <Text style={styles.summary}>{story.summary}</Text>
       <Text style={styles.why}>
-        <strong>Por qué importa:</strong> {story.whyItMatters}
+        <span style={styles.whyLabel}>Por qué importa:</span> {story.whyItMatters}
       </Text>
-      <Link href={story.url} style={styles.readMore}>
-        {`Leer en ${story.source} →`}
-      </Link>
     </Section>
   );
 }
@@ -105,6 +111,7 @@ export function Newsletter({ digest, version }: { digest: Digest; version: strin
             </Section>
           ))}
           <Hr style={{ borderColor: colors.border, margin: "32px 0 12px" }} />
+          {/* Footer lines stay paragraphs: the disclaimer keeps its periods. */}
           <Text style={styles.footer}>
             Resúmenes generados automáticamente con Claude a partir de las fuentes enlazadas. Comprueba los datos importantes en
             la fuente original.

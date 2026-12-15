@@ -38,11 +38,17 @@ describe("renderNewsletter", () => {
     expect(email.html).toMatch(/<meta[^>]+name="viewport"[^>]+width=device-width/);
   });
 
-  it("gives every story an explicit link to its source", async () => {
+  it("names each story's source above its title, and the title links to it", async () => {
     const email = await renderNewsletter(digest);
-    expect(email.html).toMatch(/href="https:\/\/github\.com\/a\/repo"[^>]*>Leer en GitHub →/);
-    expect(email.html).toMatch(/href="https:\/\/a\.com\/x"[^>]*>Leer en OpenAI →/);
+    expect(email.html).toMatch(/data-source="true"[^>]*>GitHub<[\s\S]*?href="https:\/\/github\.com\/a\/repo"[^>]*>a\/repo</);
+    expect(email.html).toMatch(/data-source="true"[^>]*>OpenAI<[\s\S]*?href="https:\/\/a\.com\/x"[^>]*>Nuevo modelo &lt;rápido&gt;</);
+    expect(email.html).not.toContain("Leer en");
     expect(email.html).not.toContain("Fuente:");
+  });
+
+  it("sets section titles in sentence case, not tracked uppercase", async () => {
+    const email = await renderNewsletter(digest);
+    expect(email.html).not.toMatch(/text-transform:\s*uppercase/);
   });
 
   it("opens with a summary of the issue: story count and reading time", async () => {
