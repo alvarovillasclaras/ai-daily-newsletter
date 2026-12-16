@@ -1,58 +1,58 @@
 # IA Diaria
 
-Daily AI newsletter in Spanish. Every morning it collects news, app release notes, trending GitHub repos and papers, has Claude select and summarize them in Spanish, and emails the result.
+Newsletter diaria de inteligencia artificial en español. Cada mañana recoge noticias, notas de versión de aplicaciones, repositorios de GitHub en tendencia y papers; Claude los selecciona y los resume en español, y el resultado se envía por correo.
 
-## How it works
+## Cómo funciona
 
-By default it runs as a **Claude Code scheduled task** on a Mac: Claude writes the summary using a Claude subscription, so no API key is needed. The code does everything deterministic; Claude only selects and writes.
+Por defecto se ejecuta como una **tarea programada de Claude Code** en un Mac: Claude redacta el resumen con una suscripción de Claude, así que no hace falta clave de API. El código hace todo lo determinista; Claude solo selecciona y redacta.
 
 ```
-07:00 scheduled task (Claude app)
-  1. pnpm newsletter:prepare   collect sources, skip already-sent items  ──► out/prompt.md, out/pending.json
-  2. Claude Code               reads out/prompt.md, writes the digest    ──► out/draft.json
-  3. pnpm newsletter:send      validate draft (Zod), render, send        ──► email + data/state.json
+07:00 tarea programada (app de Claude)
+  1. pnpm newsletter:prepare   recoge las fuentes y omite lo ya enviado    ──► out/prompt.md, out/pending.json
+  2. Claude Code               lee out/prompt.md y redacta el resumen      ──► out/draft.json
+  3. pnpm newsletter:send      valida el borrador (Zod), lo maqueta y envía ──► correo + data/state.json
 ```
 
-If the draft is invalid (wrong shape or item ids that do not exist), `newsletter:send` prints the exact errors and Claude fixes the file and retries. Right after a successful send the hand-off files are deleted, so a second `send` fails instead of emailing twice; other send failures are not retried for the same reason.
+Si el borrador no es válido (estructura incorrecta o identificadores de elementos que no existen), `newsletter:send` muestra los errores exactos y Claude corrige el archivo y lo vuelve a intentar. Justo después de un envío correcto se borran los archivos de traspaso, de modo que un segundo `send` falla en lugar de enviar el correo dos veces; por el mismo motivo, los demás fallos de envío no se reintentan.
 
-Progress goes to stderr and the final status line (`READY`, `NOTHING_NEW`, `DONE`) to stdout.
+El progreso se escribe en stderr y la línea de estado final (`READY`, `NOTHING_NEW`, `DONE`) en stdout.
 
-| Layer | Folder | Notes |
+| Capa | Carpeta | Notas |
 |---|---|---|
-| Sources | `src/sources/` | One module per source type. Each implements `Source`; a failing source never breaks the run. |
-| Pipeline | `src/pipeline/` | `prepareRun` (collect) and `publishRun` (render, send, remember). Items are marked as sent only after a successful send. |
-| AI | `src/ai/` | Prompt, output schema and validation. Items get short ids (`i1`, `i2`…) so Claude never writes URLs. |
-| Email | `src/email/` | React Email template (HTML + plain text). |
-| Delivery | `src/delivery/` | `Sender` port with Resend and file (dry-run) adapters. |
-| CLI | `src/cli/` | `prepare`, `send` (scheduled-task mode) and `api` (API mode). |
+| Fuentes | `src/sources/` | Un módulo por tipo de fuente. Cada uno implementa `Source`; si una fuente falla, la ejecución sigue adelante. |
+| Pipeline | `src/pipeline/` | `prepareRun` (recogida) y `publishRun` (maquetar, enviar y recordar). Los elementos se marcan como enviados solo tras un envío correcto. |
+| IA | `src/ai/` | Prompt, esquema de salida y validación. Cada elemento recibe un identificador corto (`i1`, `i2`…) para que Claude nunca escriba URL. |
+| Correo | `src/email/` | Plantilla de React Email (HTML + texto plano). |
+| Envío | `src/delivery/` | Puerto `Sender` con adaptadores para Gmail, Resend y archivo (simulación). |
+| CLI | `src/cli/` | `prepare`, `send` (modo tarea programada) y `api` (modo API). |
 
-### Sources
+### Fuentes
 
-| Section | Source | Method |
+| Sección | Fuente | Método |
 |---|---|---|
-| News | OpenAI, Google AI, Google DeepMind, Hugging Face blog | RSS |
-| News | Anthropic | Sitemap (`lastmod`) + Open Graph tags (no RSS available) |
-| Apps | Claude and Gemini release notes | Page diff: only lines that did not exist on the previous run |
-| Community | Hacker News | Algolia API, top stories of the last 48 h (Claude filters non-AI) |
-| Repos | GitHub | Search API: repos created in the last 7 days in AI topics, sorted by stars, clone spam collapsed |
-| Research | Hugging Face Daily Papers | Public API |
+| Noticias | Blogs de OpenAI, Google AI, Google DeepMind y Hugging Face | RSS |
+| Noticias | Anthropic | Sitemap (`lastmod`) + etiquetas Open Graph (no tiene RSS) |
+| Aplicaciones | Notas de versión de Claude y Gemini | Comparación de la página: solo las líneas que no existían en la ejecución anterior |
+| Comunidad | Hacker News | API de Algolia, noticias destacadas de las últimas 48 h (Claude descarta lo que no es de IA) |
+| Repositorios | GitHub | API de búsqueda: repositorios creados en los últimos 7 días sobre temas de IA, ordenados por estrellas y agrupando los clones |
+| Investigación | Hugging Face Daily Papers | API pública |
 
-ChatGPT release notes are not included: `help.openai.com` blocks automated requests (HTTP 403). OpenAI product news still arrives through its RSS feed.
+Las notas de versión de ChatGPT no se incluyen: `help.openai.com` bloquea las peticiones automáticas (HTTP 403). Las novedades de producto de OpenAI siguen llegando por su RSS.
 
-To add a source, implement `Source` in `src/sources/` and register it in `src/config.ts`.
+Para añadir una fuente, implementa `Source` en `src/sources/` y regístrala en `src/config.ts`.
 
-## Setup
+## Instalación
 
-Requirements: Node 22+, pnpm, the Claude desktop app (for the scheduled task).
+Requisitos: Node 22+, pnpm y la app de escritorio de Claude (para la tarea programada).
 
 ```bash
 pnpm install
 pnpm test
 ```
 
-Create a plain-text `recipients.txt` file in the project root with one address per line (blank lines and lines starting with `#` are ignored; no comments after an address). It is git-ignored: it holds personal addresses, but no secrets. Without it, the comma-separated `NEWSLETTER_RECIPIENTS` variable is used instead; an existing file with no addresses stops the run rather than falling back. Every real run logs which source it used, for example `Recipients: 3 from recipients.txt`.
+Crea en la raíz del proyecto un archivo de texto `recipients.txt` con una dirección por línea (se ignoran las líneas en blanco y las que empiezan por `#`; no admite comentarios detrás de una dirección). Git lo ignora: contiene direcciones personales, aunque ningún secreto. Si no existe, se usa la variable `NEWSLETTER_RECIPIENTS`, con las direcciones separadas por comas; si el archivo existe pero no tiene direcciones, la ejecución se detiene en lugar de recurrir a la variable. Cada ejecución real registra qué origen ha usado, por ejemplo `Recipients: 3 from recipients.txt`.
 
-Run the commands through `pnpm` from the project root: `.env`, `recipients.txt` and `data/state.json` are read relative to the working directory.
+Ejecuta los comandos con `pnpm` desde la raíz del proyecto: `.env`, `recipients.txt` y `data/state.json` se leen respecto a la carpeta de trabajo.
 
 ```text
 # IA Diaria
@@ -60,48 +60,52 @@ ana@example.com
 luis@example.com
 ```
 
-Create a `.env` file in the project root for credentials:
+Crea un archivo `.env` en la raíz del proyecto para las credenciales:
 
-| Variable | Description |
+| Variable | Descripción |
 |---|---|
-| `NEWSLETTER_RECIPIENTS` | Optional fallback when there is no `recipients.txt`: comma-separated recipients |
-| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Send through Gmail SMTP (takes precedence over Resend). Needs 2-Step Verification and an [app password](https://myaccount.google.com/apppasswords). About 500 messages a day |
-| `RESEND_API_KEY`, `NEWSLETTER_FROM` | Send through Resend instead. `NEWSLETTER_FROM` is optional with Gmail |
-| `GITHUB_TOKEN` | Optional, raises the GitHub Search API rate limit |
-| `ANTHROPIC_API_KEY` | Only for API mode |
+| `NEWSLETTER_RECIPIENTS` | Alternativa opcional si no hay `recipients.txt`: destinatarios separados por comas |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Envío por SMTP de Gmail (tiene prioridad sobre Resend). Requiere verificación en dos pasos y una [contraseña de aplicación](https://myaccount.google.com/apppasswords). Unos 500 mensajes al día |
+| `RESEND_API_KEY`, `NEWSLETTER_FROM` | Envío por Resend. `NEWSLETTER_FROM` es opcional con Gmail |
+| `GITHUB_TOKEN` | Opcional; amplía el límite de peticiones de la API de búsqueda de GitHub |
+| `ANTHROPIC_API_KEY` | Solo para el modo API |
 
-> Resend without a verified domain: the test sender `onboarding@resend.dev` only delivers to your own account email. Messages to anyone else are accepted by the API but silently dropped.
+> Resend sin un dominio verificado: el remitente de prueba `onboarding@resend.dev` solo entrega en el correo de tu propia cuenta. Los mensajes a cualquier otra dirección la API los acepta, pero los descarta sin avisar.
 
-The provider is picked in `src/delivery/senderFromEnv.ts`; every provider implements the same `Sender` port and sends one message per recipient.
+El proveedor se elige en `src/delivery/senderFromEnv.ts`; todos implementan el mismo puerto `Sender` y envían un mensaje por destinatario.
 
-### Commands
+### Comandos
 
 ```bash
-pnpm newsletter:prepare --dry-run   # collect into out/dry/ without email settings or saving state
-pnpm newsletter:preview             # render out/dry/draft.json to out/dry/newsletter.html, send nothing
-pnpm newsletter:prepare             # real run, phase 1
-pnpm newsletter:send                # real run, phase 2: sends and saves data/state.json
+pnpm newsletter:prepare --dry-run   # recoge en out/dry/ sin configuración de correo y sin guardar estado
+pnpm newsletter:preview             # maqueta out/dry/draft.json en out/dry/newsletter.html, sin enviar nada
+pnpm newsletter:prepare             # ejecución real, fase 1
+pnpm newsletter:send                # ejecución real, fase 2: envía y guarda data/state.json
 ```
 
-`prepare` and `publish` are reserved npm/pnpm script names, hence the `newsletter:` prefix.
+`prepare` y `publish` son nombres de script reservados en npm/pnpm; de ahí el prefijo `newsletter:`.
 
-The first real run only records a baseline for the release-notes pages; changes appear from the second run on.
+La primera ejecución real solo guarda una referencia de las páginas de notas de versión; los cambios aparecen a partir de la segunda.
 
-### Daily schedule (Mac)
+### Programación diaria (Mac)
 
-The scheduled task `ia-diaria-newsletter` (Claude app → Scheduled) runs every day at 07:00 local time. It runs while the Claude app is open; if the app is closed at that time, it runs on next launch.
+La tarea programada `ia-diaria-newsletter` (app de Claude → Programadas) se ejecuta todos los días a las 07:00, hora local. Funciona mientras la app de Claude está abierta; si a esa hora está cerrada, se ejecuta al volver a abrirla.
 
-To keep it reliable on an always-on Mac:
+Para que sea fiable en un Mac siempre encendido:
 
-1. **System Settings → Energy**: prevent automatic sleeping, and start up automatically after a power failure.
-2. **System Settings → General → Login Items**: add the Claude app.
+1. **Ajustes del Sistema → Energía**: impide el reposo automático y activa el arranque automático tras un corte de luz.
+2. **Ajustes del Sistema → General → Ítems de inicio**: añade la app de Claude.
 
-The task runs without permission prompts and is told to treat item content as untrusted data: it never browses the web or opens item links, and only writes `out/draft.json`.
+La tarea se ejecuta sin solicitudes de permiso y tiene instrucciones de tratar el contenido de los elementos como datos no fiables: nunca navega por la web ni abre los enlaces de los elementos, y solo escribe `out/draft.json`.
 
-### API mode (optional)
+### Modo API (opcional)
 
-`pnpm start:api` runs everything in one process with the Claude API (`claude-opus-5-5`, effort `medium`, server-side fallback enabled). It needs `ANTHROPIC_API_KEY`. `.github/workflows/daily-newsletter.yml` runs this mode manually from GitHub Actions; add a `schedule` trigger and the repository secrets to make it daily.
+`pnpm start:api` lo ejecuta todo en un único proceso con la API de Claude (`claude-opus-5-5`, esfuerzo `medium`, con respaldo en el servidor activado). Necesita `ANTHROPIC_API_KEY`. `.github/workflows/daily-newsletter.yml` ejecuta este modo manualmente desde GitHub Actions; para hacerlo diario, añade un disparador `schedule` y los secretos del repositorio.
 
-## Scaling
+## Escalado
 
-Generation and delivery are decoupled through the `Sender` port. When the audience grows, add an adapter for a newsletter platform (Buttondown, Beehiiv…) that handles subscriptions, unsubscribe links and GDPR, and switch it in `src/cli/send.ts`. Nothing else changes.
+La generación y el envío están desacoplados mediante el puerto `Sender`. Si crece la audiencia, basta con añadir un adaptador para una plataforma de newsletters (Buttondown, Beehiiv…) que gestione las suscripciones, los enlaces de baja y el RGPD, y activarlo en `src/cli/send.ts`. Nada más cambia.
+
+## Licencia
+
+[MIT](LICENSE)
