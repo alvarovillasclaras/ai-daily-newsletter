@@ -50,7 +50,7 @@ Newsletter copy (email template, section titles) is Spanish by product requireme
 
 ## Environments
 
-Synced only through GitHub (`Annibal48/ai-daily-newsletter`), never through iCloud.
+Synced only through GitHub (`alvarovillasclaras/ai-daily-newsletter`), never through iCloud.
 
 | Machine | Folder | Role |
 |---|---|---|
