@@ -1,6 +1,6 @@
 {
   "name": "ai-daily-newsletter",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "Daily AI newsletter in Spanish: collects sources, summarizes with Claude, sends by email.",
   "type": "module",
