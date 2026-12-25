@@ -41,6 +41,10 @@ describe("buildPrompt", () => {
     expect(buildPrompt(items, now).user).not.toContain("popularity");
   });
 
+  it("tells the editor the maximum number of stories in the whole issue", () => {
+    expect(buildPrompt(items, now).system).toMatch(/at most 12 stories in the whole issue/i);
+  });
+
   it("describes tech media and prefers the primary source over coverage of it", () => {
     const { system } = buildPrompt(items, now);
     expect(system).toMatch(/tech media/);
@@ -113,6 +117,16 @@ describe("buildDigest", () => {
     };
     const digest = await buildDigest(many, now, async () => draft);
     expect(digest.sections.find((s) => s.key === "top")?.stories).toHaveLength(3);
+  });
+
+  it("caps the whole issue at 12 stories", async () => {
+    const many = Array.from({ length: 30 }, (_, i): RawItem => ({
+      id: `n${i}`, source: "s", category: "news", title: `t${i}`, url: `https://n/${i}`,
+    }));
+    const slice = (from: number) => many.slice(from, from + 6).map((_, i) => story(`i${from + i + 1}`));
+    const draft: DigestDraft = { intro: "", top: slice(0), news: slice(6), apps: slice(12), repos: slice(18), research: slice(24) };
+    const digest = await buildDigest(many, now, async () => draft);
+    expect(digest.sections.flatMap((s) => s.stories)).toHaveLength(12);
   });
 
   it("reports whether the digest has any story", async () => {

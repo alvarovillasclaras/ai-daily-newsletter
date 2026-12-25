@@ -27,7 +27,10 @@ export interface Prompt {
 /** Port: anything that turns a prompt into a structured draft (Claude in production, a stub in tests). */
 export type DraftGenerator = (prompt: Prompt) => Promise<DigestDraft>;
 
-export const SECTION_LIMITS: Record<SectionKey, number> = { top: 3, news: 8, apps: 6, repos: 6, research: 4 };
+export const SECTION_LIMITS: Record<SectionKey, number> = { top: 3, news: 5, apps: 4, repos: 2, research: 2 };
+
+/** Cap for the whole issue. Lower than the sum of the section limits, so the editor decides where to spend it. */
+export const MAX_STORIES = 12;
 
 const SNIPPET_CHARS = 600;
 
@@ -41,6 +44,7 @@ Selection:
 - Merge duplicates: one story per event, however many outlets cover it. Pick the primary source (the company's own announcement or release notes) over tech media coverage, and media coverage over commentary. Use a media item only when it adds facts the primary source lacks or there is no primary source.
 - Skip events already covered in recent issues (listed before the candidates), even when the item comes from another outlet or language. Include such an event again only when the item reports substantial new facts (a wider release, prices, results), and write it as an update.
 - Repositories and papers: include at most one clone or alternative of the same product (for example, open-source versions of a newly launched app), and none if a recent issue already included one.
+- Include at most ${MAX_STORIES} stories in the whole issue, counting every section. It is a ceiling, not a target: on a quiet day send fewer. Stories beyond it are dropped from the last sections, so choose yourself what to leave out.
 - Skip minor or promotional items. Fewer, better stories beat a long list. It is fine to leave a section empty.
 - Release-notes items contain only the lines that changed on the page since yesterday; summarize the actual new features.
 
@@ -86,7 +90,7 @@ export function buildPrompt(items: RawItem[], now: Date, recent: RecentHeadline[
   };
 }
 
-/** Asks the generator for a draft and maps it back to real items, enforcing ids, uniqueness and limits. */
+/** Asks the generator for a draft and maps it back to real items, enforcing ids, uniqueness and limits (per section and for the whole issue). */
 export async function buildDigest(items: RawItem[], now: Date, generate: DraftGenerator): Promise<Digest> {
   const draft = await generate(buildPrompt(items, now));
   const byId = new Map(items.map((item, index) => [`i${index + 1}`, item]));
@@ -96,7 +100,7 @@ export async function buildDigest(items: RawItem[], now: Date, generate: DraftGe
     const stories: Story[] = [];
     for (const entry of draft[key]) {
       const item = byId.get(entry.itemId.trim());
-      if (!item || used.has(item.id) || stories.length >= SECTION_LIMITS[key]) continue;
+      if (!item || used.has(item.id) || stories.length >= SECTION_LIMITS[key] || used.size >= MAX_STORIES) continue;
       used.add(item.id);
       stories.push({
         title: entry.title,
