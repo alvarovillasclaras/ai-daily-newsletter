@@ -44,8 +44,10 @@ export async function readJsonFile(path: string, missingHint: string): Promise<u
   }
 }
 
-export function runCli(main: () => Promise<void>): void {
-  main().catch((error: unknown) => {
+/** `onFailure` runs before the status line, which must stay the last line of output. It must not throw. */
+export function runCli(main: () => Promise<void>, onFailure?: (error: unknown) => Promise<void>): void {
+  main().catch(async (error: unknown) => {
+    await onFailure?.(error);
     console.error(`[newsletter] FAILED: ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 1;
   });

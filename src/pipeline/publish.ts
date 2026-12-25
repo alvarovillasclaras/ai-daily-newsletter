@@ -1,4 +1,5 @@
 import { buildDigest, type DigestDraft } from "../ai/digest.js";
+import { DraftError } from "../ai/draftError.js";
 import type { Sender } from "../delivery/sender.js";
 import { renderNewsletter } from "../email/render.js";
 import type { IssueRecord } from "../state/issueArchive.js";
@@ -51,7 +52,7 @@ export async function publishRun(deps: PublishDeps): Promise<PublishResult> {
   // treating it as "nothing to send" would mark every item as handled and lose the issue.
   const { total, unknown } = findUnknownIds(run, draft);
   if (unknown.length > 0 && (rejectUnknownIds || unknown.length === total)) {
-    throw new Error(
+    throw new DraftError(
       `Unknown itemId(s) in the draft: ${unknown.map((id) => `"${id}"`).join(", ")}. ` +
         `Use only the ids listed in the prompt (i1 to i${run.items.length}).`,
     );

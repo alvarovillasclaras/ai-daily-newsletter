@@ -4,16 +4,27 @@
  *   pnpm newsletter:prepare --dry-run  -> files in out/dry/, no email settings required, no state saved
  * Progress goes to stderr; the last stdout line is the status (READY / NOTHING_NEW).
  */
-import { rm } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
+import { reportRunFailure, reportSources, reportUnfinishedRun } from "../alerts/monitor.js";
 import { buildAgentInstructions } from "../ai/agentHandoff.js";
 import { buildSources, handoffPaths, STATE_PATH } from "../config.js";
 import { resolveSenderConfig } from "../delivery/senderFromEnv.js";
-import { prepareRun } from "../pipeline/prepare.js";
+import { parsePreparedRun, prepareRun } from "../pipeline/prepare.js";
 import { createHttp } from "../sources/http.js";
 import { loadState, saveState } from "../state/stateStore.js";
+import { withAlerts } from "./alerts.js";
 import { isDryRun, loadDotEnv, log, readRecipients, runCli, writeText } from "./env.js";
 
-runCli(async () => {
+/** Id of the run left in the hand-off folder, if any. An unreadable file is no reason to stop. */
+async function pendingRunId(path: string): Promise<string | undefined> {
+  try {
+    return parsePreparedRun(JSON.parse(await readFile(path, "utf8"))).createdAt;
+  } catch {
+    return undefined;
+  }
+}
+
+async function main(): Promise<void> {
   loadDotEnv();
   const dryRun = isDryRun();
   const paths = handoffPaths(dryRun);
@@ -22,12 +33,16 @@ runCli(async () => {
     resolveSenderConfig(process.env);
     readRecipients(log);
   }
+  const now = new Date();
+  const unfinished = dryRun ? undefined : await pendingRunId(paths.pending);
+  if (unfinished) await withAlerts((deps) => reportUnfinishedRun({ ...deps, runId: unfinished, now }));
 
   // Never reuse files from a previous, possibly failed, run.
   await Promise.all([paths.pending, paths.prompt, paths.draft].map((path) => rm(path, { force: true })));
 
   const state = await loadState(STATE_PATH);
-  const result = await prepareRun({ sources: buildSources(process.env), http: createHttp(), state, now: new Date(), log });
+  const result = await prepareRun({ sources: buildSources(process.env), http: createHttp(), state, now, log });
+  if (!dryRun) await withAlerts((deps) => reportSources({ ...deps, failures: result.failures, now }));
 
   if (result.status === "nothing-new") {
     // Safe to persist: no item is pending, only page baselines may have changed.
@@ -42,4 +57,8 @@ runCli(async () => {
     `READY: ${result.run.items.length} new items. Read ${paths.prompt}, write the draft to ${paths.draft}, ` +
       `then run "pnpm -s ${dryRun ? "newsletter:preview" : "newsletter:send"}".`,
   );
+}
+
+runCli(main, async (error) => {
+  if (!isDryRun()) await withAlerts((deps) => reportRunFailure({ ...deps, phase: "prepare", error }));
 });

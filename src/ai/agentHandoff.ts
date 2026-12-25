@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DraftError } from "./draftError.js";
 import { DigestDraftSchema, type DigestDraft, type Prompt } from "./digest.js";
 
 /**
@@ -8,7 +9,7 @@ import { DigestDraftSchema, type DigestDraft, type Prompt } from "./digest.js";
 export function parseDraft(raw: unknown): DigestDraft {
   const result = DigestDraftSchema.safeParse(raw);
   if (!result.success) {
-    throw new Error(`The draft does not match the expected format:\n${z.prettifyError(result.error)}`);
+    throw new DraftError(`The draft does not match the expected format:\n${z.prettifyError(result.error)}`);
   }
   return result.data;
 }

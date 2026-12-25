@@ -100,6 +100,16 @@ Para que sea fiable en un Mac siempre encendido:
 
 La tarea se ejecuta sin solicitudes de permiso y tiene instrucciones de tratar el contenido de los elementos como datos no fiables: nunca navega por la web ni abre los enlaces de los elementos, y solo escribe `out/draft.json`.
 
+### Avisos de fallos
+
+Con Gmail, las ejecuciones reales de `newsletter:prepare` y `newsletter:send` envían un aviso a `GMAIL_USER` (nunca a los destinatarios) cuando:
+
+- falla la preparación o el envío; los errores del borrador solo avisan al tercer intento, porque Claude los corrige;
+- la edición de un día anterior se preparó, pero no llegó a enviarse;
+- una fuente lleva tres días seguidos fallando (un aviso por avería).
+
+El seguimiento se guarda en `data/health.json`. No hay aviso si el Mac está apagado, si la tarea no arranca o si falla el propio Gmail. El modo API no envía avisos.
+
 ### Modo API (opcional)
 
 `pnpm start:api` lo ejecuta todo en un único proceso con la API de Claude (`claude-opus-5-5`, esfuerzo `medium`, con respaldo en el servidor activado). Necesita `ANTHROPIC_API_KEY`. `.github/workflows/daily-newsletter.yml` ejecuta este modo manualmente desde GitHub Actions; para hacerlo diario, añade un disparador `schedule` y los secretos del repositorio.

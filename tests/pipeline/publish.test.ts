@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DraftError } from "../../src/ai/draftError.js";
 import { buildPrompt, type DigestDraft } from "../../src/ai/digest.js";
 import type { OutgoingEmail, Sender } from "../../src/delivery/sender.js";
 import type { RawItem } from "../../src/domain/types.js";
@@ -123,6 +124,9 @@ describe("publishRun", () => {
         rejectUnknownIds: true,
       }),
     ).rejects.toThrow(/"i9"/);
+    await expect(
+      publishRun({ run, draft: draft("i9"), state: StateStore.empty(), sender: capture(), recipients: ["a@x.com"], log: () => {} }),
+    ).rejects.toBeInstanceOf(DraftError);
   });
 
   it("refuses to run without recipients", async () => {

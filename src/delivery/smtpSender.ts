@@ -25,12 +25,15 @@ export function createSmtpSender({ transport, from }: { transport: MailTransport
  * Gmail over SMTP with an app password (Google Account → Security → 2-Step Verification → App passwords).
  * Gmail allows roughly 500 messages a day from a personal account.
  */
-export function createGmailSender({ user, password, from }: { user: string; password: string; from: string }): Sender {
+export function createGmailSender(
+  { user, password, from, timeoutMs }: { user: string; password: string; from: string; timeoutMs?: number },
+): Sender {
   const transport = nodemailer.createTransport({
     host: "smtp.gmail.com",
     port: 465,
     secure: true,
     auth: { user, pass: password },
+    ...(timeoutMs === undefined ? {} : { connectionTimeout: timeoutMs, greetingTimeout: timeoutMs, socketTimeout: timeoutMs }),
   });
   return createSmtpSender({ transport, from });
 }
