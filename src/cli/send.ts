@@ -6,11 +6,12 @@
  */
 import { rm } from "node:fs/promises";
 import { parseDraft } from "../ai/agentHandoff.js";
-import { handoffPaths, STATE_PATH } from "../config.js";
+import { ARCHIVE_DIR, handoffPaths, STATE_PATH } from "../config.js";
 import { createFileSender } from "../delivery/fileSender.js";
 import { createSenderFromEnv } from "../delivery/senderFromEnv.js";
 import { parsePreparedRun } from "../pipeline/prepare.js";
 import { publishRun } from "../pipeline/publish.js";
+import { archiveIssue } from "../state/issueArchive.js";
 import { loadState, saveState, StateStore } from "../state/stateStore.js";
 import { isDryRun, loadDotEnv, log, readJsonFile, readRecipients, runCli } from "./env.js";
 
@@ -38,6 +39,7 @@ runCli(async () => {
     // even if saving the state below fails.
     await Promise.all([paths.pending, paths.prompt, paths.draft].map((path) => rm(path, { force: true })));
     await saveState(STATE_PATH, state);
+    if (result.issue) await archiveIssue(ARCHIVE_DIR, result.issue, log);
   }
   console.log(`DONE: ${result.status} (${result.stories} stories)`);
 });

@@ -13,6 +13,8 @@ Por defecto se ejecuta como una **tarea programada de Claude Code** en un Mac: C
   3. pnpm newsletter:send      valida el borrador (Zod), lo maqueta y envía ──► correo + data/state.json
 ```
 
+Cada correo lleva como máximo 12 noticias. Tras un envío correcto, la edición (noticias enviadas y todas las candidatas, sin destinatarios) se guarda en `data/archive/AAAA-MM-DD.json`.
+
 Si el borrador no es válido (estructura incorrecta o identificadores de elementos que no existen), `newsletter:send` muestra los errores exactos y Claude corrige el archivo y lo vuelve a intentar. Justo después de un envío correcto se borran los archivos de traspaso, de modo que un segundo `send` falla en lugar de enviar el correo dos veces; por el mismo motivo, los demás fallos de envío no se reintentan.
 
 El progreso se escribe en stderr y la línea de estado final (`READY`, `NOTHING_NEW`, `DONE`) en stdout.

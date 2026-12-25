@@ -1,6 +1,7 @@
 import type { DraftGenerator } from "../ai/digest.js";
 import type { Sender } from "../delivery/sender.js";
 import type { Http, Source } from "../sources/source.js";
+import type { IssueRecord } from "../state/issueArchive.js";
 import type { StateStore } from "../state/stateStore.js";
 import { prepareRun } from "./prepare.js";
 import { publishRun } from "./publish.js";
@@ -23,6 +24,8 @@ export interface RunResult {
   status: RunStatus;
   candidates: number;
   failures: { source: string; error: string }[];
+  /** The issue as sent, for the archive. Absent when nothing was sent. */
+  issue?: IssueRecord;
 }
 
 /**
@@ -42,5 +45,5 @@ export async function runNewsletter(deps: RunDeps): Promise<RunResult> {
 
   const draft = await generate(prepared.run.prompt);
   const result = await publishRun({ run: prepared.run, draft, state, sender, recipients, log, seenRetentionDays });
-  return { status: result.status, candidates: prepared.run.items.length, failures: prepared.failures };
+  return { status: result.status, candidates: prepared.run.items.length, failures: prepared.failures, issue: result.issue };
 }

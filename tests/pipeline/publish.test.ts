@@ -51,12 +51,41 @@ describe("publishRun", () => {
     ]);
   });
 
+  it("returns a record of the sent issue with its stories and every candidate", async () => {
+    const result = await publishRun({
+      run, draft: draft("i1"), state: StateStore.empty(), sender: capture(), recipients: ["a@x.com"], log: () => {},
+    });
+    expect(result.issue).toEqual({
+      date: "2026-11-08T06:00:00.000Z",
+      intro: "Hola",
+      sections: {
+        top: [{ title: "T i1", summary: "s", whyItMatters: "w", url: "https://x/a", source: "OpenAI" }],
+        news: [], apps: [], repos: [], research: [],
+      },
+      candidates: [
+        { source: "OpenAI", category: "news", title: "A", url: "https://x/a" },
+        { source: "GitHub", category: "repos", title: "B", url: "https://x/b" },
+      ],
+    });
+    expect(JSON.stringify(result.issue)).not.toContain("a@x.com");
+  });
+
+  it("logs how many drafted stories were left out", async () => {
+    const logs: string[] = [];
+    await publishRun({
+      run, draft: draft("i1", "i1"), state: StateStore.empty(), sender: capture(), recipients: ["a@x.com"],
+      log: (message) => logs.push(message),
+    });
+    expect(logs.join("\n")).toContain("Left out 1 of 2 drafted stories");
+  });
+
   it("sends nothing but marks items as handled when Claude found nothing worth sending", async () => {
     const sender = capture();
     const state = StateStore.fromJSON(run.state);
     const result = await publishRun({ run, draft: draft(), state, sender, recipients: ["a@x.com"], log: () => {} });
 
     expect(result.status).toBe("empty-digest");
+    expect(result.issue).toBeUndefined();
     expect(sender.sent).toHaveLength(0);
     expect(state.isSeen("a")).toBe(true);
     expect(state.recentHeadlines(createdAt, 7)).toEqual([]);
