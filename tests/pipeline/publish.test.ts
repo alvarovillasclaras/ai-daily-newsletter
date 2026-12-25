@@ -42,6 +42,15 @@ describe("publishRun", () => {
     expect(state.isSeen("b")).toBe(true);
   });
 
+  it("remembers the headlines it sent, so later issues can skip the same events", async () => {
+    const state = StateStore.fromJSON(run.state);
+    await publishRun({ run, draft: draft("i1", "i2"), state, sender: capture(), recipients: ["a@x.com"], log: () => {} });
+    expect(state.recentHeadlines(createdAt, 7)).toEqual([
+      { date: "2026-11-08", title: "T i1" },
+      { date: "2026-11-08", title: "T i2" },
+    ]);
+  });
+
   it("sends nothing but marks items as handled when Claude found nothing worth sending", async () => {
     const sender = capture();
     const state = StateStore.fromJSON(run.state);
@@ -50,6 +59,7 @@ describe("publishRun", () => {
     expect(result.status).toBe("empty-digest");
     expect(sender.sent).toHaveLength(0);
     expect(state.isSeen("a")).toBe(true);
+    expect(state.recentHeadlines(createdAt, 7)).toEqual([]);
   });
 
   it("leaves the state untouched when sending fails", async () => {
@@ -59,6 +69,7 @@ describe("publishRun", () => {
       publishRun({ run, draft: draft("i1"), state, sender: failing, recipients: ["a@x.com"], log: () => {} }),
     ).rejects.toThrow("smtp down");
     expect(state.isSeen("a")).toBe(false);
+    expect(state.recentHeadlines(createdAt, 7)).toEqual([]);
   });
 
   it("rejects a draft whose item ids do not exist instead of burning the day's items", async () => {

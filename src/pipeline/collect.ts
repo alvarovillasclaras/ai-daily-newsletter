@@ -1,4 +1,4 @@
-import type { RawItem } from "../domain/types.js";
+import { canonicalId, type RawItem } from "../domain/types.js";
 import type { Source, SourceContext } from "../sources/source.js";
 
 export interface CollectResult {
@@ -21,8 +21,9 @@ export async function collectAll(sources: Source[], ctx: SourceContext): Promise
     }
     for (const item of result.value) {
       // Links end up in the email as-is: only plain web links are allowed.
-      if (seen.has(item.id) || !isWebUrl(item.url)) continue;
-      seen.add(item.id);
+      const key = canonicalId(item.id);
+      if (seen.has(key) || !isWebUrl(item.url)) continue;
+      seen.add(key);
       items.push(item);
     }
   });

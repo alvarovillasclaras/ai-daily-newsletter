@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { buildPrompt, type Prompt } from "../ai/digest.js";
 import type { RawItem } from "../domain/types.js";
-import type { Http, Source } from "../sources/source.js";
+import { NEWS_MAX_AGE_HOURS, type Http, type Source } from "../sources/source.js";
 import type { StateData, StateStore } from "../state/stateStore.js";
 import { collectAll, type CollectResult } from "./collect.js";
 
@@ -38,6 +38,7 @@ const PreparedRunSchema = z.object({
     version: z.literal(1),
     seen: z.record(z.string(), z.string()),
     snapshots: z.record(z.string(), z.string()),
+    sent: z.array(z.object({ date: z.string(), title: z.string() })).optional(),
   }),
 });
 
@@ -83,7 +84,8 @@ export async function prepareRun({ sources, http, state, now, log }: PrepareDeps
     run: {
       createdAt: now.toISOString(),
       items: fresh,
-      prompt: buildPrompt(fresh, now),
+      // A follow-up article can appear while the original is still inside the collection window.
+      prompt: buildPrompt(fresh, now, state.recentHeadlines(now, NEWS_MAX_AGE_HOURS / 24)),
       state: structuredClone(state.toJSON()),
     },
   };

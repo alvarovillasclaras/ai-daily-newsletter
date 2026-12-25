@@ -73,6 +73,7 @@ export async function publishRun(deps: PublishDeps): Promise<PublishResult> {
 
   // Only after a successful send: discarded items are also marked so they are not re-evaluated tomorrow.
   state.markSeen(handled, issueDate);
+  state.recordSent(digest.sections.flatMap((section) => section.stories.map((story) => story.title)), issueDate);
   state.prune(issueDate, seenRetentionDays);
   return { status: "sent", stories };
 }

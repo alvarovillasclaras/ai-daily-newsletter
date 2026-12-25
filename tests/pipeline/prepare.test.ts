@@ -59,6 +59,16 @@ describe("prepareRun", () => {
     expect(JSON.parse(JSON.stringify(result))).toEqual(result);
   });
 
+  it("puts the headlines sent in the last 7 days into the prompt", async () => {
+    const state = StateStore.empty();
+    state.recordSent(["OpenAI presenta Skydive"], new Date("2026-11-07T06:00:00Z"));
+    state.recordSent(["Noticia de hace dos semanas"], new Date("2026-10-25T06:00:00Z"));
+    const result = await prepareRun({ sources: [source([item("2")])], http: fakeHttp({}), state, now, log: () => {} });
+    if (result.status !== "ready") throw new Error("expected ready");
+    expect(result.run.prompt.user).toContain("- 2026-11-07: OpenAI presenta Skydive");
+    expect(result.run.prompt.user).not.toContain("hace dos semanas");
+  });
+
   it("fails loudly when every source fails", async () => {
     const broken: Source = { name: "b", collect: async () => { throw new Error("down"); } };
     await expect(

@@ -16,6 +16,13 @@ describe("parsePreparedRun", () => {
     expect(parsePreparedRun(valid)).toEqual(valid);
   });
 
+  it("keeps the sent headlines stored in the state", () => {
+    const state = StateStore.empty();
+    state.recordSent(["Titular"], new Date("2026-11-07T06:00:00Z"));
+    const withSent = { ...valid, state: state.toJSON() };
+    expect(parsePreparedRun(JSON.parse(JSON.stringify(withSent)))).toEqual(withSent);
+  });
+
   it("rejects a pending run without state, so a broken file can never wipe the saved state", () => {
     const { state: _state, ...withoutState } = valid;
     expect(() => parsePreparedRun(withoutState)).toThrow(/pending/i);

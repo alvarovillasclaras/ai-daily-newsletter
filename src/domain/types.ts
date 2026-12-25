@@ -15,6 +15,14 @@ export interface RawItem {
   score?: number;
 }
 
+/**
+ * Key used to compare item ids: the same page is often linked with and without a trailing slash
+ * (a sitemap and a feed of the same site), and both must count as one item.
+ */
+export function canonicalId(id: string): string {
+  return id.endsWith("/") ? id.slice(0, -1) : id;
+}
+
 export type SectionKey = "top" | "news" | "apps" | "repos" | "research";
 
 export const SECTION_KEYS: readonly SectionKey[] = ["top", "news", "apps", "repos", "research"];

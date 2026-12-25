@@ -25,6 +25,14 @@ describe("collectAll", () => {
     expect(result.failures).toEqual([{ source: "b", error: "boom" }]);
   });
 
+  it("treats ids that differ only by a trailing slash as the same item", async () => {
+    const result = await collectAll(
+      [ok("a", [item("post/")]), ok("b", [item("post")])],
+      fakeContext(fakeHttp({})),
+    );
+    expect(result.items.map((i) => i.id)).toEqual(["post/"]);
+  });
+
   it("drops items whose url is not http(s)", async () => {
     const unsafe: RawItem = { ...item("x"), url: "javascript:alert(1)" };
     const result = await collectAll([ok("a", [item("ok"), unsafe])], fakeContext(fakeHttp({})));

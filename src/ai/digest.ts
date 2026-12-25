@@ -39,6 +39,8 @@ Selection:
 - Only AI-related content. Discard anything else (many Hacker News items are not about AI).
 - Prioritize: new models and major product launches; new features in Claude, ChatGPT and Gemini; useful open-source tools; influential research.
 - Merge duplicates: one story per event, however many outlets cover it. Pick the primary source (the company's own announcement or release notes) over tech media coverage, and media coverage over commentary. Use a media item only when it adds facts the primary source lacks or there is no primary source.
+- Skip events already covered in recent issues (listed before the candidates), even when the item comes from another outlet or language. Include such an event again only when the item reports substantial new facts (a wider release, prices, results), and write it as an update.
+- Repositories and papers: include at most one clone or alternative of the same product (for example, open-source versions of a newly launched app), and none if a recent issue already included one.
 - Skip minor or promotional items. Fewer, better stories beat a long list. It is fine to leave a section empty.
 - Release-notes items contain only the lines that changed on the page since yesterday; summarize the actual new features.
 
@@ -58,8 +60,14 @@ Writing:
 - Never invent facts that are not in the item. If an item is too vague to summarize, skip it.
 - Reference items only by their exact id (i1, i2, ...).`;
 
+/** A headline from a past issue, shown so the editor does not repeat the same event on another day. */
+export interface RecentHeadline {
+  date: string;
+  title: string;
+}
+
 /** Builds the prompt. Items get short ids so Claude never has to copy URLs (and cannot invent them). */
-export function buildPrompt(items: RawItem[], now: Date): Prompt {
+export function buildPrompt(items: RawItem[], now: Date, recent: RecentHeadline[] = []): Prompt {
   const lines = items.map((item, index) => {
     const popularity = item.score === undefined ? "" : ` · popularity ${item.score}`;
     const parts = [`[i${index + 1}] (${item.category} · ${item.source}${popularity}) ${item.title}`];
@@ -69,9 +77,12 @@ export function buildPrompt(items: RawItem[], now: Date): Prompt {
     }
     return parts.join("\n");
   });
+  const covered = recent.length === 0
+    ? ""
+    : `Already covered in recent issues:\n${recent.map((headline) => `- ${headline.date}: ${headline.title}`).join("\n")}\n\n`;
   return {
     system: SYSTEM_PROMPT,
-    user: `Date: ${now.toISOString().slice(0, 10)}\n\nCandidate items:\n\n${lines.join("\n\n")}`,
+    user: `Date: ${now.toISOString().slice(0, 10)}\n\n${covered}Candidate items:\n\n${lines.join("\n\n")}`,
   };
 }
 

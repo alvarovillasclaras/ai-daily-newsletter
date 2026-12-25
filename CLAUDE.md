@@ -43,6 +43,7 @@ Invariants that span files:
 - Claude never writes URLs. Items get short ids `i1..iN` in the prompt; `buildDigest` maps them back. `publishRun` rejects drafts whose ids do not exist (always when none resolve; for any unknown id in the agent path) instead of silently marking the day's items as handled.
 - Items are marked seen only after a successful send. An empty digest (Claude found nothing worth sending) also marks them seen.
 - `send` deletes the hand-off files right after sending, before saving state, so a retry can never email twice. Dry runs use `out/dry/` and never touch `data/state.json`.
+- After a successful send, the headlines go to `sent` in `data/state.json`; `prepareRun` puts the last 7 days into the prompt so Claude skips events already covered by another outlet. Seen ids only stop the same URL from repeating.
 - Page-watch snapshots are taken during prepare and applied at send on top of the state reloaded from disk.
 - With Gmail, the sender address is always the Gmail account; only the display name of `NEWSLETTER_FROM` is used.
 

@@ -48,6 +48,38 @@ describe("buildPrompt", () => {
   });
 });
 
+describe("buildPrompt with recently sent headlines", () => {
+  const recent = [
+    { date: "2026-11-07", title: "OpenAI presenta Skydive" },
+    { date: "2026-11-06", title: "Google lanza Gemini Agent" },
+  ];
+
+  it("lists the headlines of recent issues so the editor can skip repeated events", () => {
+    const { user } = buildPrompt(items, now, recent);
+    expect(user).toContain("Already covered in recent issues");
+    expect(user).toContain("- 2026-11-07: OpenAI presenta Skydive");
+    expect(user).toContain("- 2026-11-06: Google lanza Gemini Agent");
+    expect(user.indexOf("Already covered")).toBeLessThan(user.indexOf("Candidate items"));
+  });
+
+  it("tells the editor to skip events already covered unless there are substantial new facts", () => {
+    const { system } = buildPrompt(items, now, recent);
+    expect(system).toMatch(/already covered/i);
+    expect(system).toMatch(/substantial new facts/i);
+  });
+
+  it("limits clones and alternatives of the same product, also across issues", () => {
+    const { system } = buildPrompt(items, now, recent);
+    expect(system).toMatch(/at most one clone or alternative of the same product/i);
+    expect(system).toMatch(/none if a recent issue already included one/i);
+  });
+
+  it("omits the list when nothing was sent recently", () => {
+    expect(buildPrompt(items, now).user).not.toContain("Already covered");
+    expect(buildPrompt(items, now, []).user).not.toContain("Already covered");
+  });
+});
+
 describe("buildDigest", () => {
   it("maps draft stories back to their source urls and drops unknown ids", async () => {
     const draft: DigestDraft = {
